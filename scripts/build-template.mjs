@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 由 src/ 產生 skills/diagram-first/templates/diagram.html。
+// 由 src/ 產生 skills/figdoc/templates/ 下的 diagram.html（單圖頁）與 doc.html（圖文頁）。
 //
 //   node scripts/build-template.mjs          產生樣板
 //   node scripts/build-template.mjs --check  只檢查樣板是否與 src/ 一致（CI 用），不一致時以非 0 結束
@@ -14,7 +14,6 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
-const OUT = 'skills/diagram-first/templates/diagram.html';
 
 // 逐字掃描，辨識字串、樣板字串、註解與 regex literal；回傳 [{ text, code }] 片段，code 為 false 表示在字串或 regex 內。
 function scan(src, { regex }) {
@@ -110,26 +109,34 @@ const AsyncFunction = (async () => {}).constructor;
 try { new AsyncFunction(js); } catch (e) { console.error(`src/viewer.js 壓縮後語法錯誤：${e.message}`); process.exit(1); }
 // Agent 以 grep '{{' 檢查佔位符是否都已替換；樣式與程式裡不能出現這個字串，否則會誤判。
 if (/\{\{/.test(css + js)) { console.error('src/viewer.css 或 src/viewer.js 含有 {{，會干擾 Agent 檢查佔位符'); process.exit(1); }
-let html = read('src/template.html');
-const put = (marker, value) => {
-  if (html.split(marker).length !== 2) throw new Error(`marker ${marker} must appear once`);
-  html = html.replace(marker, () => value);
-};
-put('/* build:css */', css);
-put('// build:js', js);
-const open = '<script type="module">';
-const start = html.lastIndexOf(open) + open.length;
-const body = html.slice(start, html.indexOf('</script>', start));
-const hash = createHash('sha256').update(body, 'utf8').digest('base64');
-put("'sha256-BUILD'", `'sha256-${hash}'`);
-
-if (process.argv.includes('--check')) {
-  if (read(OUT) !== html) {
-    console.error(`${OUT} 與 src/ 不一致，請執行 node scripts/build-template.mjs`);
-    process.exit(1);
+// 兩個樣板共用同一份樣式與程式，CSP hash 也相同。
+const TEMPLATES = [
+  ['src/template.html', 'skills/figdoc/templates/diagram.html'],
+  ['src/template-doc.html', 'skills/figdoc/templates/doc.html'],
+];
+const check = process.argv.includes('--check');
+let stale = false;
+for (const [src, out] of TEMPLATES) {
+  let html = read(src);
+  const put = (marker, value) => {
+    if (html.split(marker).length !== 2) throw new Error(`${src}: marker ${marker} must appear once`);
+    html = html.replace(marker, () => value);
+  };
+  put('/* build:css */', css);
+  put('// build:js', js);
+  const open = '<script type="module">';
+  const start = html.lastIndexOf(open) + open.length;
+  const body = html.slice(start, html.indexOf('</script>', start));
+  const hash = createHash('sha256').update(body, 'utf8').digest('base64');
+  put("'sha256-BUILD'", `'sha256-${hash}'`);
+  if (check) {
+    let current = '';
+    try { current = read(out); } catch {}
+    if (current !== html) { console.error(`${out} 與 src/ 不一致，請執行 node scripts/build-template.mjs`); stale = true; }
+    else console.log(`${out} 與 src/ 一致`);
+  } else {
+    writeFileSync(join(root, out), html);
+    console.log(`${out}: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB, sha256-${hash}`);
   }
-  console.log(`${OUT} 與 src/ 一致`);
-} else {
-  writeFileSync(join(root, OUT), html);
-  console.log(`${OUT}: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB, sha256-${hash}`);
 }
+if (stale) process.exit(1);

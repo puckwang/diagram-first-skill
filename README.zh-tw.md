@@ -1,10 +1,12 @@
-# diagram-first
+# figdoc
 
 [English](README.md) | 台灣中文
 
+原名 `diagram-first`。
+
 > 文不如圖。Agent 說明流程、架構、狀態或呼叫順序時，會主動附上圖，幫助你更快理解。
 
-`diagram-first` 是一個 [Agent Skill](https://agentskills.io)。說明內容出現多步驟、分支、元件關係、狀態轉換、呼叫順序、時程或數據比較時，Agent 會主動附圖，不需要你開口；你明確要求畫流程圖、架構圖、sequence diagram 時，也會使用這個 Skill。
+`figdoc` 是一個 [Agent Skill](https://agentskills.io)。說明內容出現多步驟、分支、元件關係、狀態轉換、呼叫順序、時程或數據比較時，Agent 會主動附圖，不需要你開口；你明確要求畫流程圖、架構圖、sequence diagram 時，也會使用這個 Skill。
 
 > 本專案為個人作品，並非 Anthropic 官方專案。
 
@@ -45,7 +47,7 @@
 - 點擊或 Tab 到節點即高亮上下游，可複製節點引用或問題回報貼回給 Agent
 - 單圖檢視：一次一張圖撐滿視窗，用目錄、‹ › 或 PageUp／PageDown 切換，按鈕與說明都浮在圖上
 
-## 三種產出方式
+## 四種產出方式
 
 ```text
               +---------------------+
@@ -72,6 +74,7 @@
 | **ASCII** | 對話中的簡單圖：節點 ≤ 5、每個分支出口 ≤ 3、沒有交叉線和回流、單一方向 | 直接放在對話中的 `text` code block，附圖例 |
 | **HTML** | 對話中超過 ASCII 上限的複雜圖 | 以 Mermaid 12.1.0(ELK 排版)產生本機 HTML 檔並開啟瀏覽器(見[範例](#範例))；沒有本機檔案系統時，改用 Artifact、傳送檔案，或提供 Mermaid code block |
 | **Doc** | 要寫入或更新文件時 | 嵌入 Mermaid code block，只用穩定圖種；依目標平台決定是否附 ASCII 備案 |
+| **圖文頁** | 要把一份有圖有文的內容（提案、設計說明、報告）交給你閱讀時 | 本機 HTML 檔：一篇文章，圖以圖卡穿插在文字之間；點圖卡進入和 HTML 相同的單圖檢視，按 Esc 返回 |
 
 不會附圖的情況：只有一兩句話的回答、圖的資訊不比文字多、同一段對話已經畫過相同的圖，或你表示不需要圖。
 
@@ -80,23 +83,23 @@
 ### Claude Code(plugin marketplace)
 
 ```text
-/plugin marketplace add puckwang/puck-agent-skills
-/plugin install diagram-first@puck-agent-skills
+/plugin marketplace add puckwang/puck-orbit
+/plugin install figdoc@puck-orbit
 ```
 
-更新時執行 `/plugin update diagram-first@puck-agent-skills`。各版本的變更見 [CHANGELOG.zh-tw.md](CHANGELOG.zh-tw.md)。
+更新時執行 `/plugin update figdoc@puck-orbit`。各版本的變更見 [CHANGELOG.zh-tw.md](CHANGELOG.zh-tw.md)。
 
 ### claude.ai
 
-1. 到 [Releases](https://github.com/puckwang/diagram-first-skill/releases) 下載原始碼，或 clone 這個 repo。
-2. 把 `skills/diagram-first/` 資料夾壓縮成 `diagram-first.zip`。zip 最上層必須是 `diagram-first/` 資料夾。
+1. 到 [Releases](https://github.com/puckwang/figdoc-skill/releases) 下載原始碼，或 clone 這個 repo。
+2. 把 `skills/figdoc/` 資料夾壓縮成 `figdoc.zip`。zip 最上層必須是 `figdoc/` 資料夾。
 3. 在 claude.ai 的 Skills 設定頁上傳這個 zip。
 
 ### 手動安裝
 
 ```bash
-git clone https://github.com/puckwang/diagram-first-skill.git
-cp -r diagram-first-skill/skills/diagram-first ~/.claude/skills/
+git clone https://github.com/puckwang/figdoc-skill.git
+cp -r figdoc-skill/skills/figdoc ~/.claude/skills/
 ```
 
 只想在單一專案中使用的話，改放到該專案的 `.claude/skills/`。
@@ -104,15 +107,17 @@ cp -r diagram-first-skill/skills/diagram-first ~/.claude/skills/
 ## 檔案結構
 
 ```text
-skills/diagram-first/
+skills/figdoc/
 +-- SKILL.md                  入口：觸發條件、路由、產出流程
 +-- references/
 |   +-- routing.md            輸出目標、交付環境、複雜度上限、拆圖
 |   +-- ascii-spec.md         ASCII 規範、樣板、自檢程序
 |   +-- mermaid-guide.md      28 種圖種、通用規則、範例、排查
-|   `-- doc-embedding.md      文件平台對照、ASCII 備案規則
+|   +-- doc-embedding.md      文件平台對照、ASCII 備案規則
+|   `-- doc-page.md           圖文頁的結構、允許的 HTML、從 Markdown 轉換
 `-- templates/
     +-- diagram.html          HTML 樣板(Mermaid 12.1.0)
+    +-- doc.html              圖文頁樣板(與 diagram.html 共用樣式與程式)
     `-- doc-section.md        文件嵌入樣板
 ```
 
@@ -122,17 +127,22 @@ repo 根目錄另有 `.claude-plugin/plugin.json`，是透過 marketplace 安裝
 
 ### 修改 HTML 樣板
 
-`templates/diagram.html` 由 build 產生，不要直接修改：
+`templates/diagram.html` 與 `templates/doc.html` 由 build 產生，不要直接修改：
 
 ```text
 src/
-+-- template.html             頁面骨架與給 Agent 的佔位符說明
++-- template.html             單圖頁的骨架與給 Agent 的佔位符說明
++-- template-doc.html         圖文頁的骨架與給 Agent 的佔位符說明
 +-- viewer.css                檢視頁樣式（含註解）
 `-- viewer.js                 檢視頁程式（含註解）
 scripts/build-template.mjs    去除註解與縮排後內嵌，並計算 CSP 的 sha256
 ```
 
 改完 `src/` 後執行 `node scripts/build-template.mjs`（Node 18 以上，無其他依賴）。CI 會以 `--check` 確認樣板與 `src/` 一致。
+
+### 發佈新版本
+
+步驟見 [RELEASING.md](RELEASING.md)。
 
 ## 已知限制
 

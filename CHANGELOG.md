@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+### Added
+- Added the article page (`templates/doc.html`): an article with diagrams shown as cards between the paragraphs. Click a card to open the single-diagram view; press Esc, "Back to document" or the browser's Back button to return
+- Added an HTML allowlist for the article page: disallowed elements and attributes are removed on load, and the page reports how many
+- Added `references/doc-page.md`: page structure, allowed HTML, and rules for converting from Markdown
+### Changed
+- **Breaking**: Renamed to `figdoc`. The plugin and skill names, the install commands, the `skills/figdoc/` folder and the repository (`puckwang/figdoc-skill`) all change; reinstall an existing install. Settings saved in the browser carry over
+- Changed the build script to produce both `diagram.html` and `doc.html` from the same styles and script; `--check` verifies both
+- Changed the "no diagram" conditions: skip a diagram when another one already shows the same nodes and edges
+- Changed the `classDef` rule: when a fill colour is required, set the text colour as well
+
 ## [1.4.0] - 2026-11-23
 ### Added
 - Add a pen: pen, highlighter, laser pointer, eraser, undo and clear; a stylus draws without switching modes, ink can go beyond the diagram, follows pan and zoom, can be included in exports and printing, and is not saved (PR #8)
@@ -76,9 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Fix the claude.ai sync failure (PR #2)
 
-[Unreleased]: https://github.com/puckwang/diagram-first-skill/compare/1.4.0...HEAD
-[1.4.0]: https://github.com/puckwang/diagram-first-skill/compare/1.3.0...1.4.0
-[1.3.0]: https://github.com/puckwang/diagram-first-skill/compare/1.2.0...1.3.0
-[1.2.0]: https://github.com/puckwang/diagram-first-skill/compare/1.1.0...1.2.0
-[1.1.0]: https://github.com/puckwang/diagram-first-skill/compare/1.0.0...1.1.0
-[1.0.0]: https://github.com/puckwang/diagram-first-skill/releases/tag/1.0.0
+[Unreleased]: https://github.com/puckwang/figdoc-skill/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/puckwang/figdoc-skill/compare/1.4.0...1.5.0
+[1.4.0]: https://github.com/puckwang/figdoc-skill/compare/1.3.0...1.4.0
+[1.3.0]: https://github.com/puckwang/figdoc-skill/compare/1.2.0...1.3.0
+[1.2.0]: https://github.com/puckwang/figdoc-skill/compare/1.1.0...1.2.0
+[1.1.0]: https://github.com/puckwang/figdoc-skill/compare/1.0.0...1.1.0
+[1.0.0]: https://github.com/puckwang/figdoc-skill/releases/tag/1.0.0

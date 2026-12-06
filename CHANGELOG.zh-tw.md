@@ -9,6 +9,17 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+### Added
+- 新增圖文頁（`templates/doc.html`）：一篇文章，圖以圖卡穿插在文字之間；點圖卡進入單圖檢視，按 Esc、「回到文件」或瀏覽器的上一頁返回
+- 新增圖文頁的 HTML 白名單：載入時移除不允許的元素與屬性，並在頁面上方提示數量
+- 新增 `references/doc-page.md`：圖文頁的結構、允許的 HTML、從 Markdown 轉換的規則
+### Changed
+- **不相容**：改名為 `figdoc`。plugin 與 Skill 的名稱、安裝指令、`skills/figdoc/` 資料夾與 repo (`puckwang/figdoc-skill`) 都改名，已安裝的要重新安裝；瀏覽器裡已存的設定會沿用
+- 調整建置腳本：同一份樣式與程式產出 `diagram.html` 與 `doc.html` 兩個樣板，`--check` 兩者都檢查
+- 調整「不用圖」的條件：另一張圖已經畫出同樣的節點與連線時不再畫
+- 調整 `classDef` 的規則：一定要改底色時，同時指定文字色
+
 ## [1.4.0] - 2026-11-23
 ### Added
 - 新增畫筆：筆、螢光筆、雷射筆、橡皮擦、復原、清除；觸控筆不必切換即可畫，筆跡可畫到圖外並跟著平移縮放，可帶進匯出與列印，不保存 (PR #8)
@@ -76,9 +87,10 @@
 ### Fixed
 - 修正 claude.ai 同步失敗 (PR #2)
 
-[Unreleased]: https://github.com/puckwang/diagram-first-skill/compare/1.4.0...HEAD
-[1.4.0]: https://github.com/puckwang/diagram-first-skill/compare/1.3.0...1.4.0
-[1.3.0]: https://github.com/puckwang/diagram-first-skill/compare/1.2.0...1.3.0
-[1.2.0]: https://github.com/puckwang/diagram-first-skill/compare/1.1.0...1.2.0
-[1.1.0]: https://github.com/puckwang/diagram-first-skill/compare/1.0.0...1.1.0
-[1.0.0]: https://github.com/puckwang/diagram-first-skill/releases/tag/1.0.0
+[Unreleased]: https://github.com/puckwang/figdoc-skill/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/puckwang/figdoc-skill/compare/1.4.0...1.5.0
+[1.4.0]: https://github.com/puckwang/figdoc-skill/compare/1.3.0...1.4.0
+[1.3.0]: https://github.com/puckwang/figdoc-skill/compare/1.2.0...1.3.0
+[1.2.0]: https://github.com/puckwang/figdoc-skill/compare/1.1.0...1.2.0
+[1.1.0]: https://github.com/puckwang/figdoc-skill/compare/1.0.0...1.1.0
+[1.0.0]: https://github.com/puckwang/figdoc-skill/releases/tag/1.0.0
