@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  figdoc 圖文頁樣板：一篇文章，文字段落之間穿插圖。閱讀時圖以圖卡顯示，點圖卡進入單圖檢視。
+
+  使用方式（複製本檔後只替換佔位符，不必讀取或改動樣式表與程式區塊；本檔很大，請勿整檔讀取或重寫）：
+  0. cp 本檔到目標路徑，以 grep -n '{{' 找出佔位符所在行，只讀本段註解與 <body> 開頭的佔位符段落。
+  1. 替換 {{LANG}}：使用者語言的 BCP 47 代碼，例如 zh-Hant-TW、en、ja。只能包含英數字與 -。
+  2. 替換 {{TITLE}} 與 {{SUMMARY}}：頁面標題與一句話摘要。
+  3. 替換 {{CONTENT}}：文章內容，寫成 HTML，直接放在 <main> 下。規則見 references/doc-page.md，重點：
+     - 只能用這些元素：h2 h3 h4 p ul ol li table thead tbody tr th td code pre strong em b i a br hr blockquote span div dl dt dd kbd mark sub sup。
+     - 只能用這些屬性：a 的 href（http 或 https 開頭）、th 與 td 的 colspan 與 rowspan、class（lead、note、decide、muted）。
+       其他元素與屬性會在頁面載入時被移除，並在頁面上方提示。
+     - 文字中的 < > & 要寫成 &lt; &gt; &amp;。
+     - 每張圖放一個區塊，直接放在 <main> 下，不包在其他元素裡：
+         <section class="diagram">
+           <h2>圖的標題</h2>
+           <p class="caption">一句話結論</p>
+           <script type="text/plain" class="mermaid-src">
+       Mermaid 原始碼
+           </script>
+         </section>
+       圖例（div.legend）與註解（ol.annotations）的寫法與單圖樣板相同，預設不寫。
+  4. 刪除本段註解，完成後再以 grep -n '{{' 確認沒有殘留。
+  5. Mermaid 原始碼中不可出現 script 的結束標籤，必要時改寫標籤。
+
+  不要修改樣式表、module script 內的程式、版本號與 CSP。本檔由 repo 的 src/ 以 scripts/build-template.mjs 產生。
+  CSP 只允許兩種 script：下方 module script 的內容（以 sha256 比對，改動任何字元就無法執行），
+  以及 jsDelivr 上的 mermaid@12.1.0。
+  Mermaid 原始碼的 front matter 不可指定 theme，否則會蓋過使用者的選擇。
+-->
+<html lang="{{LANG}}" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BUILD' https://cdn.jsdelivr.net/npm/mermaid@12.1.0/; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{TITLE}}</title>
+<style>
+/* build:css */
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>{{TITLE}}</h1>
+    <p class="summary">{{SUMMARY}}</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="status" role="status"></div>
+  <main>
+{{CONTENT}}
+  </main>
+</div>
+
+<script type="module">
+// build:js
+</script>
+</body>
+</html>

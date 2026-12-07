@@ -1,4 +1,4 @@
-// diagram-first 檢視頁程式。由 scripts/build-template.mjs 去除註解後內嵌到 skills/diagram-first/templates/diagram.html，並自動計算 CSP 的 sha256。
+// figdoc 檢視頁程式。由 scripts/build-template.mjs 去除註解後內嵌到 skills/figdoc/templates/diagram.html，並自動計算 CSP 的 sha256。
 //
 // 頁面為單圖檢視：一次顯示一張圖並撐滿視窗、自動符合大小，其餘介面都由程式產生並浮在圖上：
 // - 左上：目錄（依各圖 <h2> 產生）。兩張圖以上時可用下拉清單、‹ ›、PageUp／PageDown 或目錄內的 ←／→ 切換，
@@ -27,13 +27,13 @@
 const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@12.1.0/dist/mermaid.esm.min.mjs';
 const THEMES = ['redux-color', 'redux-dark-color', 'redux', 'redux-dark', 'default', 'dark', 'neo', 'neo-dark', 'forest', 'neutral'];
 const AUTO_THEME = { light: 'redux-color', dark: 'redux-dark-color' };
-const STORE = { mode: 'diagram-first:mode', theme: 'diagram-first:theme', direction: 'diagram-first:direction', info: 'diagram-first:info', size: 'diagram-first:export-size',
-                layout: 'diagram-first:export-layout', palette: 'diagram-first:export-palette' };
+const STORE = { mode: 'figdoc:mode', theme: 'figdoc:theme', direction: 'figdoc:direction', info: 'figdoc:info', size: 'figdoc:export-size',
+                layout: 'figdoc:export-layout', palette: 'figdoc:export-palette' };
 // 匯出點陣圖的大小：倍率或最大。side、area 為保守的 canvas 上限（Chrome 單邊 16384px）；實際配置失敗時再自動縮小。
 const EXPORT = { sizes: ['1', '2', '4', 'max'], side: 16384, area: 64e6 };
 const MERMAID_VERSION = '12.1.0';
 // 本專案的版本與網址；版本由 build 從 .claude-plugin/plugin.json 帶入。
-const APP = { version: '__APP_VERSION__', repo: 'https://github.com/puckwang/diagram-first-skill' };
+const APP = { version: '__APP_VERSION__', repo: 'https://github.com/puckwang/figdoc-skill' };
 const ZOOM = { min: 0.1, max: 8, step: 1.25, fitMax: 1.5 };
 // 平移時圖至少留在可見區內的像素；拖曳超過門檻才算拖曳，點擊圖內連結不受影響。
 const PAN = { keep: 48, threshold: 4, key: 40 };
@@ -45,6 +45,8 @@ const I18N = {
         zoomIn: '放大', zoomOut: '縮小', zoomActual: '原始大小', reset: '全圖', fitTitle: '符合視窗',
         followPage: '跟隨頁面', fullscreen: '全螢幕', exitFullscreen: '離開全螢幕', toc: '目錄', legend: '圖例',
         info: '說明', close: '收合', expand: '展開說明',
+        back: '回到文件', figOpen: '放大檢視', figHint: '點擊放大', figFail: '這張圖無法顯示，點擊查看原因', docToc: '本頁內容',
+        docClean: (n) => `已移除 ${n} 個不允許的 HTML 元素或屬性。`,
         broken: '頁面結構不完整（樣式或標題沒有正確替換），可能顯示異常。可複製問題回報，貼回對話給 Claude。',
         nodeAria: (label, up, down) => `${label}，上游 ${up} 個、下游 ${down} 個`, upstream: '上游', downstream: '下游', none: '無',
         selInfo: (label, up, down) => `「${label}」上游 ${up}・下游 ${down}`, copyRef: '複製引用', clearSel: '取消選取', selected: '已選取節點',
@@ -52,7 +54,7 @@ const I18N = {
         andMore: (n) => `等 ${n} 個`,
         report: '複製給 Claude', reportAll: '複製全部問題給 Claude', reportMenu: '複製問題回報給 Claude',
         reportTitle: '內容含原始碼與瀏覽器版本', reportCopied: '已複製，貼回對話給 Claude 即可',
-        reportHead: '[diagram-first 問題回報]', reportPage: '頁面', reportDiagram: (k, n, title) => `第 ${k}/${n} 張〈${title}〉`, reportFig: '圖',
+        reportHead: '[figdoc 問題回報]', reportPage: '頁面', reportDiagram: (k, n, title) => `第 ${k}/${n} 張〈${title}〉`, reportFig: '圖',
         reportState: '狀態', reportOk: 'render 成功', reportEnv: '環境', reportView: '檢視', reportSource: '原始碼', reportNote: '問題描述：',
         pen: '畫筆', penTools: '畫筆工具', penRed: '紅筆', penBlue: '藍筆', penInk: '黑筆', highlighter: '螢光筆', laser: '雷射筆',
         eraser: '橡皮擦', undo: '復原', clearInk: '清除這張圖的筆跡', exitPen: '離開畫筆', hideTools: '收起畫筆工具列',
@@ -62,7 +64,7 @@ const I18N = {
         inkCleared: '已清除筆跡，可按復原', inkLabel: '筆跡', inkOn: '含', inkOff: '不含', inkLeave: '筆跡不會保存，確定離開？',
         annTitle: '註解', annMissing: (list) => `${list} 找不到對應的節點，只列在說明視窗。可複製問題回報，貼回對話給 Claude。`,
         annItem: (n, node) => `註解 ${n}（節點 ${node}）`, annAria: (texts) => `，註解：${texts}`, annRef: (texts) => `；註解：${texts}`,
-        madeWith: '由', madeWithAfter: '產生', repoLink: '在 GitHub 查看 diagram-first（另開視窗）',
+        madeWith: '由', madeWithAfter: '產生', repoLink: '在 GitHub 查看 figdoc（另開視窗）',
         layout: '版面', layoutPlain: '只有圖', layoutCard: '卡片', palette: '配色', paletteFollow: '同畫面',
         hintTouch: '拖曳平移、兩指捏合縮放，按「全圖」還原；點節點看上下游；按 ✎ 用手指畫，觸控筆可直接畫。',
         hint: '拖曳或方向鍵平移，觸控板雙指平移、Shift＋滾輪水平平移；滾輪、捏合或 +／− 縮放；0 符合視窗、1 原始大小；PageUp／PageDown 切換圖。點節點或從畫布按 Tab 進入節點看上下游，節點間用 [ ] 或 Alt＋方向鍵移動，Enter 鎖定、Esc 取消；按 P 或 ✎ 使用畫筆（觸控筆可直接畫）；按 ? 開啟這段說明。', prev: '上一張', next: '下一張', settings: '設定', more: '更多動作', downloadAs: (f) => `下載 ${f}`,
@@ -77,6 +79,8 @@ const I18N = {
         zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomActual: 'Actual size', reset: 'Fit', fitTitle: 'Fit to window',
         followPage: 'Follow page', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', toc: 'Contents', legend: 'Legend',
         info: 'Notes', close: 'Collapse', expand: 'Show notes',
+        back: 'Back to document', figOpen: 'Open diagram', figHint: 'Click to enlarge', figFail: 'This diagram could not be shown. Click to see why.', docToc: 'On this page',
+        docClean: (n) => `Removed ${n} HTML element(s) or attribute(s) that are not allowed.`,
         broken: 'The page structure is incomplete (styles or title were not replaced correctly) and may look wrong. Copy the issue report and paste it into the chat with Claude.',
         nodeAria: (label, up, down) => `${label}, ${up} upstream, ${down} downstream`, upstream: 'Upstream', downstream: 'Downstream', none: 'none',
         selInfo: (label, up, down) => `"${label}" ${up} upstream · ${down} downstream`, copyRef: 'Copy reference', clearSel: 'Clear selection', selected: 'Selected node',
@@ -84,7 +88,7 @@ const I18N = {
         andMore: (n) => `and ${n} more`,
         report: 'Copy for Claude', reportAll: 'Copy all issues for Claude', reportMenu: 'Copy issue report for Claude',
         reportTitle: 'Includes the source and browser version', reportCopied: 'Copied. Paste it into the chat with Claude',
-        reportHead: '[diagram-first issue report]', reportPage: 'Page', reportDiagram: (k, n, title) => `${k}/${n} "${title}"`, reportFig: 'Diagram',
+        reportHead: '[figdoc issue report]', reportPage: 'Page', reportDiagram: (k, n, title) => `${k}/${n} "${title}"`, reportFig: 'Diagram',
         reportState: 'Status', reportOk: 'rendered', reportEnv: 'Environment', reportView: 'View', reportSource: 'Source', reportNote: 'What looks wrong:',
         pen: 'Pen', penTools: 'Pen tools', penRed: 'Red pen', penBlue: 'Blue pen', penInk: 'Black pen', highlighter: 'Highlighter', laser: 'Laser pointer',
         eraser: 'Eraser', undo: 'Undo', clearInk: 'Clear the ink on this diagram', exitPen: 'Exit pen', hideTools: 'Hide pen tools',
@@ -94,7 +98,7 @@ const I18N = {
         inkCleared: 'Ink cleared. Undo to restore it', inkLabel: 'Ink', inkOn: 'Include', inkOff: 'Exclude', inkLeave: 'Ink is not saved. Leave anyway?',
         annTitle: 'Notes', annMissing: (list) => `${list}: no matching node, listed in the notes window only. Copy the issue report and paste it into the chat with Claude.`,
         annItem: (n, node) => `Note ${n} (node ${node})`, annAria: (texts) => `, notes: ${texts}`, annRef: (texts) => `; notes: ${texts}`,
-        madeWith: 'Made with', madeWithAfter: '', repoLink: 'View diagram-first on GitHub (opens in a new window)',
+        madeWith: 'Made with', madeWithAfter: '', repoLink: 'View figdoc on GitHub (opens in a new window)',
         layout: 'Layout', layoutPlain: 'Diagram only', layoutCard: 'Card', palette: 'Colors', paletteFollow: 'As shown',
         hintTouch: 'Drag to pan, pinch to zoom, tap Fit to reset; tap a node to trace its upstream and downstream; tap ✎ to draw with a finger, or draw directly with a stylus.',
         hint: 'Drag or use arrow keys to pan; scroll with two fingers on a trackpad, or Shift + wheel to pan sideways; wheel, pinch or +/− to zoom; 0 fits the window, 1 shows actual size; PageUp/PageDown switch diagrams. Hover or click a node, or Tab from the canvas into the nodes, to trace its upstream and downstream; move between nodes with [ ] or Alt + arrow keys; Enter locks, Esc clears; press P or ✎ to draw (a stylus draws directly); press ? to open this help.', prev: 'Previous', next: 'Next', settings: 'Settings', more: 'More actions', downloadAs: (f) => `Download ${f}`,
@@ -109,6 +113,8 @@ const I18N = {
         zoomIn: '拡大', zoomOut: '縮小', zoomActual: '原寸', reset: '全体', fitTitle: '画面に合わせる',
         followPage: 'ページに従う', fullscreen: '全画面', exitFullscreen: '全画面を終了', toc: '目次', legend: '凡例',
         info: '説明', close: '折りたたむ', expand: '説明を開く',
+        back: '文書に戻る', figOpen: '図を拡大', figHint: 'クリックで拡大', figFail: 'この図を表示できません。クリックして原因を確認してください。', docToc: 'このページの内容',
+        docClean: (n) => `許可されていない HTML 要素または属性を ${n} 個削除しました。`,
         broken: 'ページの構造が不完全です（スタイルやタイトルが正しく置き換えられていません）。表示が崩れる可能性があります。問題レポートをコピーして Claude との会話に貼り付けてください。',
         nodeAria: (label, up, down) => `${label}、上流 ${up} 件、下流 ${down} 件`, upstream: '上流', downstream: '下流', none: 'なし',
         selInfo: (label, up, down) => `「${label}」上流 ${up}・下流 ${down}`, copyRef: '参照をコピー', clearSel: '選択を解除', selected: '選択中のノード',
@@ -116,7 +122,7 @@ const I18N = {
         andMore: (n) => `ほか ${n} 件`,
         report: 'Claude 用にコピー', reportAll: 'すべての問題を Claude 用にコピー', reportMenu: '問題レポートを Claude 用にコピー',
         reportTitle: 'ソースとブラウザのバージョンを含みます', reportCopied: 'コピーしました。Claude との会話に貼り付けてください',
-        reportHead: '[diagram-first 問題レポート]', reportPage: 'ページ', reportDiagram: (k, n, title) => `${k}/${n}〈${title}〉`, reportFig: '図',
+        reportHead: '[figdoc 問題レポート]', reportPage: 'ページ', reportDiagram: (k, n, title) => `${k}/${n}〈${title}〉`, reportFig: '図',
         reportState: '状態', reportOk: '描画成功', reportEnv: '環境', reportView: '表示', reportSource: 'ソース', reportNote: '問題の説明：',
         pen: 'ペン', penTools: 'ペンツール', penRed: '赤ペン', penBlue: '青ペン', penInk: '黒ペン', highlighter: '蛍光ペン', laser: 'レーザーポインター',
         eraser: '消しゴム', undo: '元に戻す', clearInk: 'この図の描き込みを消去', exitPen: 'ペンを終了', hideTools: 'ペンツールを閉じる',
@@ -126,7 +132,7 @@ const I18N = {
         inkCleared: '描き込みを消去しました。元に戻せます', inkLabel: '描き込み', inkOn: '含める', inkOff: '含めない', inkLeave: '描き込みは保存されません。移動しますか？',
         annTitle: '注釈', annMissing: (list) => `${list} に対応するノードがないため、説明ウィンドウにのみ表示しています。問題レポートをコピーして Claude との会話に貼り付けてください。`,
         annItem: (n, node) => `注釈 ${n}（ノード ${node}）`, annAria: (texts) => `、注釈：${texts}`, annRef: (texts) => `；注釈：${texts}`,
-        madeWith: '', madeWithAfter: 'で作成', repoLink: 'GitHub で diagram-first を見る（新しいウィンドウ）',
+        madeWith: '', madeWithAfter: 'で作成', repoLink: 'GitHub で figdoc を見る（新しいウィンドウ）',
         layout: 'レイアウト', layoutPlain: '図のみ', layoutCard: 'カード', palette: '配色', paletteFollow: '表示どおり',
         hintTouch: 'ドラッグで移動、ピンチで拡大縮小、「全体」で元に戻す。ノードをタップすると上流と下流を表示。✎ で指で描画、スタイラスはそのまま描画。',
         hint: 'ドラッグ・矢印キー・トラックパッドの 2 本指・Shift＋ホイールで移動、ホイール・ピンチ・+／− で拡大縮小、0 で画面に合わせ、1 で原寸、PageUp／PageDown で図を切り替え。ノードにポインターを置く・クリック・キャンバスから Tab で上流と下流を表示、ノード間は [ ] か Alt＋矢印キーで移動、Enter で固定、Esc で解除。P か ✎ でペン（スタイラスはそのまま描画）。? でこの説明を開く。', prev: '前へ', next: '次へ', settings: '設定', more: 'その他の操作', downloadAs: (f) => `${f} をダウンロード`,
@@ -151,9 +157,51 @@ function setStatus(kind, text, extra) {
   if (extra) statusEl.append(extra);
 }
 
+// ---- 圖文頁（<html data-layout="doc">）：<main> 是一篇文章，文字段落之間穿插 section.diagram。----
+// 閱讀時各圖以圖卡顯示在文章裡；點圖卡進入原本的單圖檢視（html.viewing），Esc 或「回到文件」返回。
+const DOC = document.documentElement.dataset.layout === 'doc';
+let viewing = !DOC;
+// 文章內容由 Agent 寫入，可能混入不可信的資料：只留白名單內的元素與屬性，其餘在載入 Mermaid 之前移除。
+// script 與事件屬性另有 CSP 擋下；這裡擋的是 CSP 管不到的元素（meta、base、form、iframe、svg、style 等）與屬性（style、id、on*）。
+const DOC_TAGS = new Set(['H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'CODE', 'PRE',
+  'STRONG', 'EM', 'B', 'I', 'A', 'BR', 'HR', 'BLOCKQUOTE', 'SPAN', 'DIV', 'DL', 'DT', 'DD', 'KBD', 'MARK', 'SUB', 'SUP']);
+const DOC_CLASSES = new Set(['lead', 'note', 'decide', 'muted']);
+let docRemoved = 0;
+function cleanDoc(node, top = true) {
+  for (const child of [...node.children]) {
+    // 圖只能直接放在 <main> 下；它的內容由後面的程式處理。
+    if (top && child.matches('section.diagram')) continue;
+    if (child.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !DOC_TAGS.has(child.tagName)) { child.remove(); docRemoved++; continue; }
+    for (const a of [...child.attributes]) {
+      const v = a.value.trim();
+      const cell = child.tagName === 'TD' || child.tagName === 'TH';
+      if (a.name === 'class') {
+        const keep = v.split(/\s+/).filter((c) => DOC_CLASSES.has(c));
+        if (keep.length) child.setAttribute('class', keep.join(' '));
+        else child.removeAttribute('class');
+      } else if (child.tagName === 'A' && a.name === 'href' && /^https?:\/\/[^\s]+$/i.test(v)) {
+        child.setAttribute('href', v);
+      } else if (cell && (a.name === 'colspan' || a.name === 'rowspan') && /^[1-9]\d?$/.test(v)) {
+        child.setAttribute(a.name, v);
+      } else {
+        child.removeAttribute(a.name);
+        docRemoved++;
+      }
+    }
+    // 外部連結另開視窗，不帶 opener 與 referrer。
+    if (child.tagName === 'A' && child.hasAttribute('href')) { child.setAttribute('target', '_blank'); child.setAttribute('rel', 'noopener noreferrer'); }
+    cleanDoc(child, false);
+  }
+}
+if (DOC) {
+  const article = document.querySelector('main');
+  if (article) cleanDoc(article);
+}
+
 function load(key, allowed, fallback) {
   try {
-    const v = localStorage.getItem(key);
+    // 改名前的設定存在 diagram-first: 開頭的 key，沒有新設定時沿用。
+    const v = localStorage.getItem(key) ?? localStorage.getItem(key.replace('figdoc:', 'diagram-first:'));
     return allowed.includes(v) ? v : fallback;
   } catch { return fallback; }
 }
@@ -1031,12 +1079,13 @@ info.append(closeInfo);
 // 說明視窗最底部：產生工具與專案連結（另開視窗、不帶 referrer）。
 const credit = el('p', { class: 'credit' });
 const repoA = el('a', { href: APP.repo, target: '_blank', rel: 'noopener noreferrer', 'aria-label': T.repoLink }, 'GitHub');
-credit.append(...[T.madeWith, `diagram-first v${APP.version}`, T.madeWithAfter].filter(Boolean).join(' '), ' · ', repoA);
+credit.append(...[T.madeWith, `figdoc v${APP.version}`, T.madeWithAfter].filter(Boolean).join(' '), ' · ', repoA);
 
 // 觸控裝置用精簡版提示，不列出滾輪與鍵盤操作。
 const hint = el('p', { id: 'canvas-hint', class: 'hint' }, matchMedia('(any-pointer: fine)').matches ? T.hint : T.hintTouch);
 const headerEl = document.querySelector('header');
-if (headerEl) info.append(headerEl);
+// 圖文頁的標題留在文章開頭。
+if (headerEl && !DOC) info.append(headerEl);
 page.prepend(info);
 const notes = new Map();
 
@@ -1955,7 +2004,7 @@ function buildReport(i) {
     const fence = '`'.repeat(Math.max(3, ...(code.match(/`+/g) || []).map((x) => x.length + 1)));
     if (src) lines.push(`${T.reportSource}:`, `${fence}mermaid`, code, fence);
   }
-  lines.push('', `${T.reportEnv}: diagram-first ${APP.version}, Mermaid ${MERMAID_VERSION}, ELK ${elkOk === null ? '?' : elkOk ? 'on' : 'off'}, ${navigator.userAgent}`);
+  lines.push('', `${T.reportEnv}: figdoc ${APP.version}, Mermaid ${MERMAID_VERSION}, ELK ${elkOk === null ? '?' : elkOk ? 'on' : 'off'}, ${navigator.userAgent}`);
   if (!errors.size || (i !== null && !errors.has(i))) lines.push('', T.reportNote);
   return lines.join('\n');
 }
@@ -2013,11 +2062,13 @@ async function renderOneNow(d) {
   try {
     const source = withDirection(d.source, dirOf(d));
     let svg;
+    d.rid = `diagram-${d.i}-${n}`;
     try {
-      ({ svg } = await mermaid.render(`diagram-${d.i}-${n}`, source));
+      ({ svg } = await mermaid.render(d.rid, source));
     } catch (e) {
       if (source === d.source) throw e;
-      ({ svg } = await mermaid.render(`diagram-${d.i}-${n}-src`, d.source));
+      d.rid += '-src';
+      ({ svg } = await mermaid.render(d.rid, d.source));
     }
     d.canvas.innerHTML = svg;
     // 從 DOM 序列化成合法的 XML：Mermaid 的 HTML 標籤（例如 <br>）不一定是自我封閉，直接當 XML 解析會失敗。
@@ -2043,6 +2094,7 @@ async function renderOneNow(d) {
     d.canvas.classList.add('ready');
     if (d.fit) fitScreen(d);
     else applyView(d);
+    syncCard(d);
   } catch (e) {
     const box = el('div', { class: 'err' }, T.renderFail);
     errors.set(d.i, String(e.message || e));
@@ -2054,6 +2106,7 @@ async function renderOneNow(d) {
     d.ok = false;
     d.canvas.classList.remove('ready', 'dragging');
     d.details.open = true;
+    syncCard(d);
   }
 }
 // filter 為 null 時重繪全部；否則只重繪符合條件的圖。
@@ -2069,7 +2122,7 @@ const followsPage = (d) => d.direction === 'page';
 
 // 右上角：說明、設定、全螢幕。
 const actions = el('div', { id: 'actions', class: 'float' });
-const infoBtn = el('button', { type: 'button', 'aria-label': T.info, title: `${T.info} (?)`, 'aria-controls': 'info', 'aria-keyshortcuts': '?' }, `ⓘ ${T.info}`);
+const infoBtn = el('button', { type: 'button', class: 'info-btn', 'aria-label': T.info, title: `${T.info} (?)`, 'aria-controls': 'info', 'aria-keyshortcuts': '?' }, `ⓘ ${T.info}`);
 // v 為 true 時展開完整說明；false 時收合成只有標題與一句話結論的小卡，圖是主角。
 function showInfo(v, remember = true) {
   info.classList.toggle('card', !v);
@@ -2183,6 +2236,96 @@ if (multi) {
 }
 document.body.append(nav, actions, selbar, penbar, toast, selLive);
 
+// ---- 圖文頁：圖卡、回到文件、本頁內容 ----
+const cards = new Map();
+let backScroll = 0;
+let lastCard = null;
+// 進入單圖檢視時是否推了一筆瀏覽紀錄；有的話用瀏覽器的上一頁也能回到文件。
+let pushed = false;
+// 圖卡裡放一份靜態的圖：取 render 當下的 SVG，把 Mermaid 的 render id 換掉，避免與單圖檢視裡的那一份撞 id。
+function syncCard(d) {
+  const box = cards.get(d.section)?.querySelector('.fig-canvas');
+  if (!box) return;
+  box.classList.toggle('dark', currentTheme().includes('dark'));
+  const svg = d.ok ? new DOMParser().parseFromString(d.svg.split(d.rid).join(`fig-${d.rid}`), 'image/svg+xml').documentElement : null;
+  if (!svg || svg.nodeName !== 'svg') { box.replaceChildren(el('span', { class: 'fig-fail' }, T.figFail)); return; }
+  svg.setAttribute('aria-hidden', 'true');
+  box.replaceChildren(document.importNode(svg, true));
+}
+function enterViewer(k, from = null) {
+  if (!DOC) return;
+  if (!viewing) {
+    backScroll = scrollY;
+    lastCard = from;
+    if (from) { history.pushState(null, '', `#${sections[k].id}`); pushed = true; }
+  }
+  viewing = true;
+  document.documentElement.classList.add('viewing');
+  show(k);
+  requestAnimationFrame(() => { measure(); curDiagram()?.canvas.focus({ preventScroll: true }); });
+}
+function exitViewer() {
+  if (!DOC || !viewing) return;
+  if (penOn) setPen(false);
+  clearSelection();
+  popovers.forEach((p) => p.set(false));
+  viewing = false;
+  pushed = false;
+  document.documentElement.classList.remove('viewing');
+  if (hashIndex() >= 0) history.replaceState(null, '', location.pathname + location.search);
+  scrollTo(0, backScroll);
+  (lastCard || cards.get(sections[current])?.querySelector('button'))?.focus({ preventScroll: true });
+}
+// 「回到文件」與 Esc：有推瀏覽紀錄時退一步（由 hashchange 收尾），否則直接返回。
+function leaveViewer() {
+  if (pushed) history.back();
+  else exitViewer();
+}
+if (DOC) {
+  document.documentElement.classList.add('doc');
+  const article = document.querySelector('main');
+  // 寬表格在窄螢幕上各自橫向捲動，不撐破版面。
+  article.querySelectorAll(':scope > table').forEach((table) => {
+    const wrap = el('div', { class: 'table-wrap' });
+    table.before(wrap);
+    wrap.append(table);
+  });
+  sections.forEach((section, k) => {
+    const title = section.dataset.title;
+    const btn = el('button', { type: 'button', class: 'fig-open', 'aria-label': `${T.figOpen}: ${title}` });
+    btn.append(el('span', { class: 'fig-canvas' }));
+    const cap = el('figcaption');
+    const text = el('span');
+    text.append(el('strong', {}, title));
+    const caption = notes.get(section)?.querySelector('.caption')?.textContent.trim();
+    if (caption) text.append(' ', caption);
+    cap.append(text, el('span', { class: 'fig-hint', 'aria-hidden': 'true' }, T.figHint));
+    const fig = el('figure', { class: 'fig' });
+    fig.append(btn, cap);
+    section.before(fig);
+    cards.set(section, fig);
+    btn.addEventListener('click', () => enterViewer(k, btn));
+  });
+  const backBtn = el('button', { type: 'button', class: 'back', title: `${T.back} (Esc)` }, `← ${T.back}`);
+  backBtn.addEventListener('click', leaveViewer);
+  nav.prepend(backBtn);
+  // 本頁內容：三個以上的 h2 才產生。
+  const heads = [...article.querySelectorAll(':scope > h2')];
+  if (heads.length >= 3) {
+    const toc = el('nav', { class: 'doc-toc', 'aria-label': T.docToc });
+    const list = el('ol');
+    heads.forEach((h, k) => {
+      h.id = `sec-${k + 1}`;
+      const li = el('li');
+      li.append(el('a', { href: `#${h.id}` }, h.textContent.trim()));
+      list.append(li);
+    });
+    toc.append(list);
+    article.before(toc);
+    document.documentElement.classList.add('has-toc');
+  }
+}
+
 // 切換到第 k 張圖：顯示該圖、把它的說明移入說明視窗，並同步網址的 #id。
 function show(k, updateHash = true) {
   popovers.forEach((p) => p.set(false));
@@ -2202,7 +2345,7 @@ function show(k, updateHash = true) {
   }
   if (multi) tocBtn.append(el('span', {}, `${current + 1}/${sections.length} ▾`));
   links.forEach((a, x) => a.setAttribute('aria-current', String(x === section)));
-  if (updateHash && location.hash !== `#${section.id}`) history.replaceState(null, '', `#${section.id}`);
+  if (updateHash && viewing && location.hash !== `#${section.id}`) history.replaceState(null, '', `#${section.id}`);
   const d = diagrams.find((x) => x.section === section);
   if (d && d.ok) requestAnimationFrame(() => {
     if (d.annPending) placeAnnotations(d);
@@ -2210,18 +2353,25 @@ function show(k, updateHash = true) {
     else applyView(d);
   });
 }
-const fromHash = () => {
+const hashIndex = () => {
   let hash = location.hash;
   try { hash = decodeURIComponent(hash); } catch {}
-  return Math.max(0, sections.findIndex((x) => `#${x.id}` === hash));
+  return sections.findIndex((x) => `#${x.id}` === hash);
 };
-addEventListener('hashchange', () => show(fromHash(), false));
+const fromHash = () => Math.max(0, hashIndex());
+addEventListener('hashchange', () => {
+  if (!DOC) { show(fromHash(), false); return; }
+  // 圖文頁：網址指到某張圖就進入單圖檢視，否則回到文章（例如按了瀏覽器的上一頁，或點了本頁內容的連結）。
+  const k = hashIndex();
+  if (k >= 0) enterViewer(k);
+  else exitViewer();
+});
 // Ctrl／⌘＋滾輪或觸控板捏合落在浮動列上時，縮放目前這張圖，而不是整個頁面。
 // 展開的說明視窗與彈出面板保留瀏覽器縮放，讓需要放大文字的人仍能放大閱讀。
 const keepsPageZoom = (t) => Boolean(t.closest?.('.canvas, #info:not(.card), .pop'));
 // 目前這張圖 render 失敗時不攔截，保留瀏覽器縮放。
 const zoomTarget = (t) => {
-  if (keepsPageZoom(t)) return null;
+  if (!viewing || keepsPageZoom(t)) return null;
   const d = diagrams.find((x) => x.section === sections[current]);
   return d && d.ok ? d : null;
 };
@@ -2252,6 +2402,8 @@ document.addEventListener('keydown', (e) => {
     popovers.forEach((p) => { if (p.isOpen()) { p.set(false); p.btn.focus(); } });
     return;
   }
+  // 圖文頁在閱讀文章時，單圖檢視的快速鍵都不作用。
+  if (!viewing) return;
   // Esc：先離開畫筆模式，再取消選取。
   if (e.key === 'Escape' && penOn && !popOpen) { setPen(false); return; }
   if (e.key === 'Escape' && stylusBar && !popOpen && !selected) { hideStylusBar(); return; }
@@ -2278,6 +2430,8 @@ document.addEventListener('keydown', (e) => {
     if (selbar.contains(e.target)) n.el.focus({ preventScroll: true });
     return;
   }
+  // 圖文頁：Esc 回到文件（彈出選單開著時交給選單處理）。
+  if (e.key === 'Escape' && DOC && !popOpen) { leaveViewer(); return; }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   // ?：展開說明視窗並捲到操作提示；在原始碼、輸入框與選單內不攔截。
   if (e.key === '?' && !e.target.closest?.('pre, input, textarea, select, .pop')) {
@@ -2344,6 +2498,8 @@ const measure = () => {
 const bars = new ResizeObserver(() => requestAnimationFrame(measure));
 [nav, actions, info, penbar, ...document.querySelectorAll('.toolbar')].forEach((x) => bars.observe(x));
 show(fromHash());
+// 圖文頁：網址直接指到某張圖時，一開始就進入單圖檢視。
+if (DOC && hashIndex() >= 0) enterViewer(hashIndex());
 
 systemDark.addEventListener('change', async () => {
   if (mode === 'auto' && theme === 'auto') await renderAll();
@@ -2377,7 +2533,7 @@ if (badCount) {
 const missing = diagrams.filter((d) => d.graph).flatMap((d) => d.anns.filter((a) => a.node !== null && !d.graph.bySrc.has(a.node) && !d.graph.nodes.has(a.node)).map((a) => `${d.section.dataset.title} #${a.n}（${a.node}）`));
 // 頁面結構自檢：樣式沒有生效（例如 Agent 刪註解時刪壞了樣式表）或標題留著佔位符。
 const broken = !getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || /\{\{/.test(document.title);
-const extra = [broken && T.broken, missing.length && T.annMissing(missing.join('、'))].filter(Boolean);
+const extra = [broken && T.broken, docRemoved && T.docClean(docRemoved), missing.length && T.annMissing(missing.join('、'))].filter(Boolean);
 if (extra.length) {
   const prev = statusEl.classList.contains('show') ? statusText : '';
   setStatus(broken || statusEl.classList.contains('error') ? 'error' : 'warn', [prev, ...extra].filter(Boolean).join(' '), reportButton(null));

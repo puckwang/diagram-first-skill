@@ -1,39 +1,37 @@
 <!doctype html>
 <!--
-  diagram-first HTML 樣板
+  figdoc 圖文頁樣板：一篇文章，文字段落之間穿插圖。閱讀時圖以圖卡顯示，點圖卡進入單圖檢視。
 
   使用方式（複製本檔後只替換佔位符，不必讀取或改動樣式表與程式區塊；本檔很大，請勿整檔讀取或重寫）：
   0. cp 本檔到目標路徑，以 grep -n '{{' 找出佔位符所在行，只讀本段註解與 <body> 開頭的佔位符段落。
-  1. 替換 {{LANG}}：使用者語言的 BCP 47 代碼，例如 zh-Hant-TW、en、ja。介面文字會依此切換。
-     只能包含英數字與 -（此處在 CSP 生效之前）。
-  2. 替換 {{TITLE}} 與 {{SUMMARY}}：頁面標題與一句話摘要，使用使用者的語言。
-  3. 每張圖複製一個 section.diagram 區塊，填入：
-     - {{DIAGRAM_TITLE}}：這張圖的標題
-     - {{DIAGRAM_CAPTION}}：一句話結論（約 30 字以內），例如「付款失敗一律釋放庫存」
-     - {{MERMAID_SOURCE}}：Mermaid 原始碼，貼在 type="text/plain" 的 script 區塊內，縮排不影響結果
-     - {{LEGEND}}：圖例，預設不寫，刪除整個 legend 區塊（div.legend）；只在有縮寫、代號或非補充不可的節點時加，
-       最多 5 條、每條一行（見 references/mermaid-guide.md 2.6）。頁面上預設收合。
-     - {{NOTES}}：註解，預設不寫，刪除整個註解區塊（ol.annotations）；規則見 references/mermaid-guide.md 2.7。
-       每條一個 li 元素，以 data-node 屬性填 Mermaid 節點 id，內容是一句話，綁在節點上會顯示編號徽章；不綁節點時省略 data-node。
-       每張圖最多 3 條、每條約 40 字，只寫純文字。
-  4. 刪除所有尚未替換的 {{…}} 佔位符與本段註解，完成後再以 grep -n '{{' 確認沒有殘留。
+  1. 替換 {{LANG}}：使用者語言的 BCP 47 代碼，例如 zh-Hant-TW、en、ja。只能包含英數字與 -。
+  2. 替換 {{TITLE}} 與 {{SUMMARY}}：頁面標題與一句話摘要。
+  3. 替換 {{CONTENT}}：文章內容，寫成 HTML，直接放在 <main> 下。規則見 references/doc-page.md，重點：
+     - 只能用這些元素：h2 h3 h4 p ul ol li table thead tbody tr th td code pre strong em b i a br hr blockquote span div dl dt dd kbd mark sub sup。
+     - 只能用這些屬性：a 的 href（http 或 https 開頭）、th 與 td 的 colspan 與 rowspan、class（lead、note、decide、muted）。
+       其他元素與屬性會在頁面載入時被移除，並在頁面上方提示。
+     - 文字中的 < > & 要寫成 &lt; &gt; &amp;。
+     - 每張圖放一個區塊，直接放在 <main> 下，不包在其他元素裡：
+         <section class="diagram">
+           <h2>圖的標題</h2>
+           <p class="caption">一句話結論</p>
+           <script type="text/plain" class="mermaid-src">
+       Mermaid 原始碼
+           </script>
+         </section>
+       圖例（div.legend）與註解（ol.annotations）的寫法與單圖樣板相同，預設不寫。
+  4. 刪除本段註解，完成後再以 grep -n '{{' 確認沒有殘留。
   5. Mermaid 原始碼中不可出現 script 的結束標籤，必要時改寫標籤。
 
   不要修改樣式表、module script 內的程式、版本號與 CSP。本檔由 repo 的 src/ 以 scripts/build-template.mjs 產生。
   CSP 只允許兩種 script：下方 module script 的內容（以 sha256 比對，改動任何字元就無法執行），
   以及 jsDelivr 上的 mermaid@12.1.0。
-
-  Theme 預設為「自動」：淺色模式用 redux-color，深色模式用 redux-dark-color。
   Mermaid 原始碼的 front matter 不可指定 theme，否則會蓋過使用者的選擇。
-
-  Mermaid 12.1.0 的完整版內建 ELK，並以 ELK 作為適用圖種的預設排版。
-  不在 initialize 中全域設定 layout：mindmap 等圖種使用自己的排版引擎，全域指定 ELK 會讓它們 render 失敗。
-  需要指定排版時，寫在各圖原始碼開頭的 front matter。
 -->
-<html lang="{{LANG}}">
+<html lang="{{LANG}}" data-layout="doc">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EXCu+2SAMRm+XRz5eOx7DeU2Prgb11hllMRdg5SZyqE=' https://cdn.jsdelivr.net/npm/mermaid@12.1.0/; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+jFacYisuJPGPSwRr2GED67Twu360RlvTLnGlbnVmus=' https://cdn.jsdelivr.net/npm/mermaid@12.1.0/; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -255,6 +253,64 @@ html.app .canvas svg g.ink path.laser.fade { opacity: 0; }
 #info .caption { margin: 0; }
 #info .close { position: absolute; top: 8px; right: 8px; font: 13px var(--font); color: var(--control-text); background: var(--control); border: 0; border-radius: 6px; padding: 0 8px; cursor: pointer; }
 }
+[data-layout="doc"] .page { max-width: 1120px; margin: 0 auto; }
+[data-layout="doc"] header { margin: 0 0 20px; }
+[data-layout="doc"] header h1 { font-size: 28px; line-height: 1.3; margin: 0 0 6px; }
+[data-layout="doc"] main > :is(h2, h3, h4) { line-height: 1.4; scroll-margin-top: 16px; }
+[data-layout="doc"] main > h2 { font-size: 20px; font-weight: 600; margin: 40px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+[data-layout="doc"] main > h3 { font-size: 17px; font-weight: 600; margin: 28px 0 8px; }
+[data-layout="doc"] main > h4 { font-size: 15px; font-weight: 600; margin: 20px 0 6px; }
+[data-layout="doc"] main > :is(p, ul, ol, dl, blockquote, pre, div, .table-wrap) { margin: 12px 0; }
+[data-layout="doc"] main :is(ul, ol) { padding-left: 24px; }
+[data-layout="doc"] main a { color: var(--hl); }
+[data-layout="doc"] main code, [data-layout="doc"] main kbd { font: .875em var(--mono); background: var(--control); border-radius: 4px; padding: 1px 5px; }
+[data-layout="doc"] main pre { font: 13px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow: auto; }
+[data-layout="doc"] main pre code { background: none; padding: 0; font-size: inherit; }
+[data-layout="doc"] main blockquote { border-left: 3px solid var(--border); padding-left: 14px; color: var(--muted); }
+[data-layout="doc"] main hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+[data-layout="doc"] main .table-wrap { overflow-x: auto; }
+[data-layout="doc"] main table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); font-size: 15px; }
+[data-layout="doc"] main :is(th, td) { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+[data-layout="doc"] main th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+[data-layout="doc"] main tr:last-child > td { border-bottom: 0; }
+[data-layout="doc"] main .muted { color: var(--muted); }
+[data-layout="doc"] main .lead { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--hl); border-radius: 6px; padding: 12px 18px; font-size: 17px; }
+[data-layout="doc"] main :is(ul, ol).lead { padding-left: 40px; }
+[data-layout="doc"] main table.lead { padding: 0; }
+[data-layout="doc"] main .note { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+[data-layout="doc"] main table.decide { border-color: var(--warn); border-width: 2px; }
+[data-layout="doc"] main :is(span, strong, em, b).decide { color: var(--warn); }
+[data-layout="doc"] main .fig { margin: 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.fig-open { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: zoom-in; }
+.fig-open:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.fig-canvas { display: block; padding: 20px 16px; background: var(--canvas-light); text-align: center; }
+.fig-canvas.dark { background: var(--canvas-dark); }
+.fig-canvas svg { display: block; margin: 0 auto; height: auto; max-height: min(70vh, 520px); pointer-events: none; }
+.fig-fail { color: var(--danger); font-size: 14px; }
+.fig figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+.fig figcaption strong { color: var(--text); font-weight: 600; }
+.fig-hint { white-space: nowrap; }
+.doc-toc { font-size: 14px; margin: 0 0 16px; }
+.doc-toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
+.doc-toc a { display: block; padding: 3px 12px; color: var(--muted); text-decoration: none; }
+.doc-toc a:hover, .doc-toc a:focus-visible { color: var(--hl); }
+#nav .back { display: none; }
+@media screen {
+html.doc.app:not(.viewing), html.doc.app:not(.viewing) body { height: auto; overflow: visible; }
+html.doc.app:not(.viewing) .page { padding: 32px 24px 96px; }
+html.doc.app:not(.viewing) main { position: static; }
+html.doc.app:not(.viewing) section.diagram { display: none; }
+html.doc.app:not(.viewing) :is(#nav, #info, #selbar, #penbar, .info-btn) { display: none !important; }
+html.doc.app:not(.viewing) #status { position: static; margin: 0 0 16px; }
+html.doc.app:not(.viewing) body > :is([id^="ddiagram-"], [id^="dprobe-"], [id^="dexport-"]) { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+html.doc.app.viewing :is(header, .doc-toc, main > :not(section.diagram)) { display: none; }
+html.doc.app.viewing #nav .back { display: inline-block; }
+@media (min-width: 1000px) {
+html.doc.has-toc.app:not(.viewing) .page { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+html.doc.has-toc.app:not(.viewing) .page > :not(.doc-toc, main) { grid-column: 1 / -1; }
+html.doc.has-toc.app:not(.viewing) .doc-toc { position: sticky; top: 24px; margin: 0; }
+}
+}
 @media print {
 #info .notes, .notes h3 { display: none; }
 .toolbar, .float, .pop, .close, #selbar, #penbar { display: none !important; }
@@ -264,6 +320,10 @@ html.app .canvas svg g.ink path.laser.fade { opacity: 0; }
 .canvas svg { position: static !important; transform: none !important; max-width: 100% !important; width: auto !important; height: auto !important; }
 #info .expand, #info .hint, #info .credit { display: none; }
 section.diagram { break-inside: avoid; }
+html.doc:not(.print-one) section.diagram { display: none !important; }
+html.doc.print-one :is(.doc-toc, main > :not(section.diagram)) { display: none !important; }
+.fig { break-inside: avoid; }
+.fig-hint { display: none; }
 html.print-one body { margin: 0; }
 html.print-one .page { padding: 0; }
 html.print-one :is(header, #info, #status, section.diagram:not(.active)) { display: none !important; }
@@ -283,17 +343,7 @@ html.print-one .canvas svg { max-height: 100vh !important; margin: 0 auto; }
   <div class="controls" id="controls"></div>
   <div id="status" role="status"></div>
   <main>
-
-    <section class="diagram">
-      <h2>{{DIAGRAM_TITLE}}</h2>
-      <p class="caption">{{DIAGRAM_CAPTION}}</p>
-      <script type="text/plain" class="mermaid-src">
-{{MERMAID_SOURCE}}
-      </script>
-      <div class="legend">{{LEGEND}}</div>
-      <ol class="annotations">{{NOTES}}</ol>
-    </section>
-
+{{CONTENT}}
   </main>
 </div>
 
@@ -301,11 +351,11 @@ html.print-one .canvas svg { max-height: 100vh !important; margin: 0 auto; }
 const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@12.1.0/dist/mermaid.esm.min.mjs';
 const THEMES = ['redux-color', 'redux-dark-color', 'redux', 'redux-dark', 'default', 'dark', 'neo', 'neo-dark', 'forest', 'neutral'];
 const AUTO_THEME = { light: 'redux-color', dark: 'redux-dark-color' };
-const STORE = { mode: 'diagram-first:mode', theme: 'diagram-first:theme', direction: 'diagram-first:direction', info: 'diagram-first:info', size: 'diagram-first:export-size',
-layout: 'diagram-first:export-layout', palette: 'diagram-first:export-palette' };
+const STORE = { mode: 'figdoc:mode', theme: 'figdoc:theme', direction: 'figdoc:direction', info: 'figdoc:info', size: 'figdoc:export-size',
+layout: 'figdoc:export-layout', palette: 'figdoc:export-palette' };
 const EXPORT = { sizes: ['1', '2', '4', 'max'], side: 16384, area: 64e6 };
 const MERMAID_VERSION = '12.1.0';
-const APP = { version: '1.4.0', repo: 'https://github.com/puckwang/diagram-first-skill' };
+const APP = { version: '1.5.0', repo: 'https://github.com/puckwang/figdoc-skill' };
 const ZOOM = { min: 0.1, max: 8, step: 1.25, fitMax: 1.5 };
 const PAN = { keep: 48, threshold: 4, key: 40 };
 const I18N = {
@@ -315,6 +365,8 @@ direction: '方向', vertical: '垂直', horizontal: '水平',
 zoomIn: '放大', zoomOut: '縮小', zoomActual: '原始大小', reset: '全圖', fitTitle: '符合視窗',
 followPage: '跟隨頁面', fullscreen: '全螢幕', exitFullscreen: '離開全螢幕', toc: '目錄', legend: '圖例',
 info: '說明', close: '收合', expand: '展開說明',
+back: '回到文件', figOpen: '放大檢視', figHint: '點擊放大', figFail: '這張圖無法顯示，點擊查看原因', docToc: '本頁內容',
+docClean: (n) => `已移除 ${n} 個不允許的 HTML 元素或屬性。`,
 broken: '頁面結構不完整（樣式或標題沒有正確替換），可能顯示異常。可複製問題回報，貼回對話給 Claude。',
 nodeAria: (label, up, down) => `${label}，上游 ${up} 個、下游 ${down} 個`, upstream: '上游', downstream: '下游', none: '無',
 selInfo: (label, up, down) => `「${label}」上游 ${up}・下游 ${down}`, copyRef: '複製引用', clearSel: '取消選取', selected: '已選取節點',
@@ -322,7 +374,7 @@ nodeRef: (k, n, title, id, label, ups, downs, up, down) => `第 ${k}/${n} 張圖
 andMore: (n) => `等 ${n} 個`,
 report: '複製給 Claude', reportAll: '複製全部問題給 Claude', reportMenu: '複製問題回報給 Claude',
 reportTitle: '內容含原始碼與瀏覽器版本', reportCopied: '已複製，貼回對話給 Claude 即可',
-reportHead: '[diagram-first 問題回報]', reportPage: '頁面', reportDiagram: (k, n, title) => `第 ${k}/${n} 張〈${title}〉`, reportFig: '圖',
+reportHead: '[figdoc 問題回報]', reportPage: '頁面', reportDiagram: (k, n, title) => `第 ${k}/${n} 張〈${title}〉`, reportFig: '圖',
 reportState: '狀態', reportOk: 'render 成功', reportEnv: '環境', reportView: '檢視', reportSource: '原始碼', reportNote: '問題描述：',
 pen: '畫筆', penTools: '畫筆工具', penRed: '紅筆', penBlue: '藍筆', penInk: '黑筆', highlighter: '螢光筆', laser: '雷射筆',
 eraser: '橡皮擦', undo: '復原', clearInk: '清除這張圖的筆跡', exitPen: '離開畫筆', hideTools: '收起畫筆工具列',
@@ -332,7 +384,7 @@ stylusOn: '觸控筆可直接畫，手指照常平移；工具列按 × 收起�
 inkCleared: '已清除筆跡，可按復原', inkLabel: '筆跡', inkOn: '含', inkOff: '不含', inkLeave: '筆跡不會保存，確定離開？',
 annTitle: '註解', annMissing: (list) => `${list} 找不到對應的節點，只列在說明視窗。可複製問題回報，貼回對話給 Claude。`,
 annItem: (n, node) => `註解 ${n}（節點 ${node}）`, annAria: (texts) => `，註解：${texts}`, annRef: (texts) => `；註解：${texts}`,
-madeWith: '由', madeWithAfter: '產生', repoLink: '在 GitHub 查看 diagram-first（另開視窗）',
+madeWith: '由', madeWithAfter: '產生', repoLink: '在 GitHub 查看 figdoc（另開視窗）',
 layout: '版面', layoutPlain: '只有圖', layoutCard: '卡片', palette: '配色', paletteFollow: '同畫面',
 hintTouch: '拖曳平移、兩指捏合縮放，按「全圖」還原；點節點看上下游；按 ✎ 用手指畫，觸控筆可直接畫。',
 hint: '拖曳或方向鍵平移，觸控板雙指平移、Shift＋滾輪水平平移；滾輪、捏合或 +／− 縮放；0 符合視窗、1 原始大小；PageUp／PageDown 切換圖。點節點或從畫布按 Tab 進入節點看上下游，節點間用 [ ] 或 Alt＋方向鍵移動，Enter 鎖定、Esc 取消；按 P 或 ✎ 使用畫筆（觸控筆可直接畫）；按 ? 開啟這段說明。', prev: '上一張', next: '下一張', settings: '設定', more: '更多動作', downloadAs: (f) => `下載 ${f}`,
@@ -347,6 +399,8 @@ direction: 'Direction', vertical: 'Vertical', horizontal: 'Horizontal',
 zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomActual: 'Actual size', reset: 'Fit', fitTitle: 'Fit to window',
 followPage: 'Follow page', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', toc: 'Contents', legend: 'Legend',
 info: 'Notes', close: 'Collapse', expand: 'Show notes',
+back: 'Back to document', figOpen: 'Open diagram', figHint: 'Click to enlarge', figFail: 'This diagram could not be shown. Click to see why.', docToc: 'On this page',
+docClean: (n) => `Removed ${n} HTML element(s) or attribute(s) that are not allowed.`,
 broken: 'The page structure is incomplete (styles or title were not replaced correctly) and may look wrong. Copy the issue report and paste it into the chat with Claude.',
 nodeAria: (label, up, down) => `${label}, ${up} upstream, ${down} downstream`, upstream: 'Upstream', downstream: 'Downstream', none: 'none',
 selInfo: (label, up, down) => `"${label}" ${up} upstream · ${down} downstream`, copyRef: 'Copy reference', clearSel: 'Clear selection', selected: 'Selected node',
@@ -354,7 +408,7 @@ nodeRef: (k, n, title, id, label, ups, downs, up, down) => `Node ${id ? `${id} `
 andMore: (n) => `and ${n} more`,
 report: 'Copy for Claude', reportAll: 'Copy all issues for Claude', reportMenu: 'Copy issue report for Claude',
 reportTitle: 'Includes the source and browser version', reportCopied: 'Copied. Paste it into the chat with Claude',
-reportHead: '[diagram-first issue report]', reportPage: 'Page', reportDiagram: (k, n, title) => `${k}/${n} "${title}"`, reportFig: 'Diagram',
+reportHead: '[figdoc issue report]', reportPage: 'Page', reportDiagram: (k, n, title) => `${k}/${n} "${title}"`, reportFig: 'Diagram',
 reportState: 'Status', reportOk: 'rendered', reportEnv: 'Environment', reportView: 'View', reportSource: 'Source', reportNote: 'What looks wrong:',
 pen: 'Pen', penTools: 'Pen tools', penRed: 'Red pen', penBlue: 'Blue pen', penInk: 'Black pen', highlighter: 'Highlighter', laser: 'Laser pointer',
 eraser: 'Eraser', undo: 'Undo', clearInk: 'Clear the ink on this diagram', exitPen: 'Exit pen', hideTools: 'Hide pen tools',
@@ -364,7 +418,7 @@ stylusOn: 'Your stylus draws directly and fingers still pan. Tap × to hide the 
 inkCleared: 'Ink cleared. Undo to restore it', inkLabel: 'Ink', inkOn: 'Include', inkOff: 'Exclude', inkLeave: 'Ink is not saved. Leave anyway?',
 annTitle: 'Notes', annMissing: (list) => `${list}: no matching node, listed in the notes window only. Copy the issue report and paste it into the chat with Claude.`,
 annItem: (n, node) => `Note ${n} (node ${node})`, annAria: (texts) => `, notes: ${texts}`, annRef: (texts) => `; notes: ${texts}`,
-madeWith: 'Made with', madeWithAfter: '', repoLink: 'View diagram-first on GitHub (opens in a new window)',
+madeWith: 'Made with', madeWithAfter: '', repoLink: 'View figdoc on GitHub (opens in a new window)',
 layout: 'Layout', layoutPlain: 'Diagram only', layoutCard: 'Card', palette: 'Colors', paletteFollow: 'As shown',
 hintTouch: 'Drag to pan, pinch to zoom, tap Fit to reset; tap a node to trace its upstream and downstream; tap ✎ to draw with a finger, or draw directly with a stylus.',
 hint: 'Drag or use arrow keys to pan; scroll with two fingers on a trackpad, or Shift + wheel to pan sideways; wheel, pinch or +/− to zoom; 0 fits the window, 1 shows actual size; PageUp/PageDown switch diagrams. Hover or click a node, or Tab from the canvas into the nodes, to trace its upstream and downstream; move between nodes with [ ] or Alt + arrow keys; Enter locks, Esc clears; press P or ✎ to draw (a stylus draws directly); press ? to open this help.', prev: 'Previous', next: 'Next', settings: 'Settings', more: 'More actions', downloadAs: (f) => `Download ${f}`,
@@ -379,6 +433,8 @@ direction: '方向', vertical: '縦', horizontal: '横',
 zoomIn: '拡大', zoomOut: '縮小', zoomActual: '原寸', reset: '全体', fitTitle: '画面に合わせる',
 followPage: 'ページに従う', fullscreen: '全画面', exitFullscreen: '全画面を終了', toc: '目次', legend: '凡例',
 info: '説明', close: '折りたたむ', expand: '説明を開く',
+back: '文書に戻る', figOpen: '図を拡大', figHint: 'クリックで拡大', figFail: 'この図を表示できません。クリックして原因を確認してください。', docToc: 'このページの内容',
+docClean: (n) => `許可されていない HTML 要素または属性を ${n} 個削除しました。`,
 broken: 'ページの構造が不完全です（スタイルやタイトルが正しく置き換えられていません）。表示が崩れる可能性があります。問題レポートをコピーして Claude との会話に貼り付けてください。',
 nodeAria: (label, up, down) => `${label}、上流 ${up} 件、下流 ${down} 件`, upstream: '上流', downstream: '下流', none: 'なし',
 selInfo: (label, up, down) => `「${label}」上流 ${up}・下流 ${down}`, copyRef: '参照をコピー', clearSel: '選択を解除', selected: '選択中のノード',
@@ -386,7 +442,7 @@ nodeRef: (k, n, title, id, label, ups, downs, up, down) => `図 ${k}/${n}〈${ti
 andMore: (n) => `ほか ${n} 件`,
 report: 'Claude 用にコピー', reportAll: 'すべての問題を Claude 用にコピー', reportMenu: '問題レポートを Claude 用にコピー',
 reportTitle: 'ソースとブラウザのバージョンを含みます', reportCopied: 'コピーしました。Claude との会話に貼り付けてください',
-reportHead: '[diagram-first 問題レポート]', reportPage: 'ページ', reportDiagram: (k, n, title) => `${k}/${n}〈${title}〉`, reportFig: '図',
+reportHead: '[figdoc 問題レポート]', reportPage: 'ページ', reportDiagram: (k, n, title) => `${k}/${n}〈${title}〉`, reportFig: '図',
 reportState: '状態', reportOk: '描画成功', reportEnv: '環境', reportView: '表示', reportSource: 'ソース', reportNote: '問題の説明：',
 pen: 'ペン', penTools: 'ペンツール', penRed: '赤ペン', penBlue: '青ペン', penInk: '黒ペン', highlighter: '蛍光ペン', laser: 'レーザーポインター',
 eraser: '消しゴム', undo: '元に戻す', clearInk: 'この図の描き込みを消去', exitPen: 'ペンを終了', hideTools: 'ペンツールを閉じる',
@@ -396,7 +452,7 @@ stylusOn: 'スタイラスはそのまま描画でき、指では移動できま
 inkCleared: '描き込みを消去しました。元に戻せます', inkLabel: '描き込み', inkOn: '含める', inkOff: '含めない', inkLeave: '描き込みは保存されません。移動しますか？',
 annTitle: '注釈', annMissing: (list) => `${list} に対応するノードがないため、説明ウィンドウにのみ表示しています。問題レポートをコピーして Claude との会話に貼り付けてください。`,
 annItem: (n, node) => `注釈 ${n}（ノード ${node}）`, annAria: (texts) => `、注釈：${texts}`, annRef: (texts) => `；注釈：${texts}`,
-madeWith: '', madeWithAfter: 'で作成', repoLink: 'GitHub で diagram-first を見る（新しいウィンドウ）',
+madeWith: '', madeWithAfter: 'で作成', repoLink: 'GitHub で figdoc を見る（新しいウィンドウ）',
 layout: 'レイアウト', layoutPlain: '図のみ', layoutCard: 'カード', palette: '配色', paletteFollow: '表示どおり',
 hintTouch: 'ドラッグで移動、ピンチで拡大縮小、「全体」で元に戻す。ノードをタップすると上流と下流を表示。✎ で指で描画、スタイラスはそのまま描画。',
 hint: 'ドラッグ・矢印キー・トラックパッドの 2 本指・Shift＋ホイールで移動、ホイール・ピンチ・+／− で拡大縮小、0 で画面に合わせ、1 で原寸、PageUp／PageDown で図を切り替え。ノードにポインターを置く・クリック・キャンバスから Tab で上流と下流を表示、ノード間は [ ] か Alt＋矢印キーで移動、Enter で固定、Esc で解除。P か ✎ でペン（スタイラスはそのまま描画）。? でこの説明を開く。', prev: '前へ', next: '次へ', settings: '設定', more: 'その他の操作', downloadAs: (f) => `${f} をダウンロード`,
@@ -418,9 +474,43 @@ statusEl.className = 'show ' + kind;
 statusEl.textContent = text;
 if (extra) statusEl.append(extra);
 }
+const DOC = document.documentElement.dataset.layout === 'doc';
+let viewing = !DOC;
+const DOC_TAGS = new Set(['H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'CODE', 'PRE',
+'STRONG', 'EM', 'B', 'I', 'A', 'BR', 'HR', 'BLOCKQUOTE', 'SPAN', 'DIV', 'DL', 'DT', 'DD', 'KBD', 'MARK', 'SUB', 'SUP']);
+const DOC_CLASSES = new Set(['lead', 'note', 'decide', 'muted']);
+let docRemoved = 0;
+function cleanDoc(node, top = true) {
+for (const child of [...node.children]) {
+if (top && child.matches('section.diagram')) continue;
+if (child.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !DOC_TAGS.has(child.tagName)) { child.remove(); docRemoved++; continue; }
+for (const a of [...child.attributes]) {
+const v = a.value.trim();
+const cell = child.tagName === 'TD' || child.tagName === 'TH';
+if (a.name === 'class') {
+const keep = v.split(/\s+/).filter((c) => DOC_CLASSES.has(c));
+if (keep.length) child.setAttribute('class', keep.join(' '));
+else child.removeAttribute('class');
+} else if (child.tagName === 'A' && a.name === 'href' && /^https?:\/\/[^\s]+$/i.test(v)) {
+child.setAttribute('href', v);
+} else if (cell && (a.name === 'colspan' || a.name === 'rowspan') && /^[1-9]\d?$/.test(v)) {
+child.setAttribute(a.name, v);
+} else {
+child.removeAttribute(a.name);
+docRemoved++;
+}
+}
+if (child.tagName === 'A' && child.hasAttribute('href')) { child.setAttribute('target', '_blank'); child.setAttribute('rel', 'noopener noreferrer'); }
+cleanDoc(child, false);
+}
+}
+if (DOC) {
+const article = document.querySelector('main');
+if (article) cleanDoc(article);
+}
 function load(key, allowed, fallback) {
 try {
-const v = localStorage.getItem(key);
+const v = localStorage.getItem(key) ?? localStorage.getItem(key.replace('figdoc:', 'diagram-first:'));
 return allowed.includes(v) ? v : fallback;
 } catch { return fallback; }
 }
@@ -1166,10 +1256,10 @@ const expandInfo = el('button', { type: 'button', class: 'expand', 'aria-expande
 info.append(closeInfo);
 const credit = el('p', { class: 'credit' });
 const repoA = el('a', { href: APP.repo, target: '_blank', rel: 'noopener noreferrer', 'aria-label': T.repoLink }, 'GitHub');
-credit.append(...[T.madeWith, `diagram-first v${APP.version}`, T.madeWithAfter].filter(Boolean).join(' '), ' · ', repoA);
+credit.append(...[T.madeWith, `figdoc v${APP.version}`, T.madeWithAfter].filter(Boolean).join(' '), ' · ', repoA);
 const hint = el('p', { id: 'canvas-hint', class: 'hint' }, matchMedia('(any-pointer: fine)').matches ? T.hint : T.hintTouch);
 const headerEl = document.querySelector('header');
-if (headerEl) info.append(headerEl);
+if (headerEl && !DOC) info.append(headerEl);
 page.prepend(info);
 const notes = new Map();
 for (const [i, section] of sections.entries()) {
@@ -1995,7 +2085,7 @@ const code = src ? dedent(src.textContent) : '';
 const fence = '`'.repeat(Math.max(3, ...(code.match(/`+/g) || []).map((x) => x.length + 1)));
 if (src) lines.push(`${T.reportSource}:`, `${fence}mermaid`, code, fence);
 }
-lines.push('', `${T.reportEnv}: diagram-first ${APP.version}, Mermaid ${MERMAID_VERSION}, ELK ${elkOk === null ? '?' : elkOk ? 'on' : 'off'}, ${navigator.userAgent}`);
+lines.push('', `${T.reportEnv}: figdoc ${APP.version}, Mermaid ${MERMAID_VERSION}, ELK ${elkOk === null ? '?' : elkOk ? 'on' : 'off'}, ${navigator.userAgent}`);
 if (!errors.size || (i !== null && !errors.has(i))) lines.push('', T.reportNote);
 return lines.join('\n');
 }
@@ -2045,11 +2135,13 @@ const focusId = d.graph?.byEl.get(document.activeElement)?.id ?? null;
 try {
 const source = withDirection(d.source, dirOf(d));
 let svg;
+d.rid = `diagram-${d.i}-${n}`;
 try {
-({ svg } = await mermaid.render(`diagram-${d.i}-${n}`, source));
+({ svg } = await mermaid.render(d.rid, source));
 } catch (e) {
 if (source === d.source) throw e;
-({ svg } = await mermaid.render(`diagram-${d.i}-${n}-src`, d.source));
+d.rid += '-src';
+({ svg } = await mermaid.render(d.rid, d.source));
 }
 d.canvas.innerHTML = svg;
 d.svg = new XMLSerializer().serializeToString(d.canvas.querySelector('svg'));
@@ -2072,6 +2164,7 @@ d.ok = true;
 d.canvas.classList.add('ready');
 if (d.fit) fitScreen(d);
 else applyView(d);
+syncCard(d);
 } catch (e) {
 const box = el('div', { class: 'err' }, T.renderFail);
 errors.set(d.i, String(e.message || e));
@@ -2083,6 +2176,7 @@ d.syncToolbar();
 d.ok = false;
 d.canvas.classList.remove('ready', 'dragging');
 d.details.open = true;
+syncCard(d);
 }
 }
 function renderAll(filter = null) {
@@ -2095,7 +2189,7 @@ if (!filter || filter(d)) await renderOneNow(d);
 }
 const followsPage = (d) => d.direction === 'page';
 const actions = el('div', { id: 'actions', class: 'float' });
-const infoBtn = el('button', { type: 'button', 'aria-label': T.info, title: `${T.info} (?)`, 'aria-controls': 'info', 'aria-keyshortcuts': '?' }, `ⓘ ${T.info}`);
+const infoBtn = el('button', { type: 'button', class: 'info-btn', 'aria-label': T.info, title: `${T.info} (?)`, 'aria-controls': 'info', 'aria-keyshortcuts': '?' }, `ⓘ ${T.info}`);
 function showInfo(v, remember = true) {
 info.classList.toggle('card', !v);
 infoBtn.setAttribute('aria-pressed', String(v));
@@ -2202,6 +2296,89 @@ nav.append(prevBtn, nextBtn);
 tocBtn.disabled = true;
 }
 document.body.append(nav, actions, selbar, penbar, toast, selLive);
+const cards = new Map();
+let backScroll = 0;
+let lastCard = null;
+let pushed = false;
+function syncCard(d) {
+const box = cards.get(d.section)?.querySelector('.fig-canvas');
+if (!box) return;
+box.classList.toggle('dark', currentTheme().includes('dark'));
+const svg = d.ok ? new DOMParser().parseFromString(d.svg.split(d.rid).join(`fig-${d.rid}`), 'image/svg+xml').documentElement : null;
+if (!svg || svg.nodeName !== 'svg') { box.replaceChildren(el('span', { class: 'fig-fail' }, T.figFail)); return; }
+svg.setAttribute('aria-hidden', 'true');
+box.replaceChildren(document.importNode(svg, true));
+}
+function enterViewer(k, from = null) {
+if (!DOC) return;
+if (!viewing) {
+backScroll = scrollY;
+lastCard = from;
+if (from) { history.pushState(null, '', `#${sections[k].id}`); pushed = true; }
+}
+viewing = true;
+document.documentElement.classList.add('viewing');
+show(k);
+requestAnimationFrame(() => { measure(); curDiagram()?.canvas.focus({ preventScroll: true }); });
+}
+function exitViewer() {
+if (!DOC || !viewing) return;
+if (penOn) setPen(false);
+clearSelection();
+popovers.forEach((p) => p.set(false));
+viewing = false;
+pushed = false;
+document.documentElement.classList.remove('viewing');
+if (hashIndex() >= 0) history.replaceState(null, '', location.pathname + location.search);
+scrollTo(0, backScroll);
+(lastCard || cards.get(sections[current])?.querySelector('button'))?.focus({ preventScroll: true });
+}
+function leaveViewer() {
+if (pushed) history.back();
+else exitViewer();
+}
+if (DOC) {
+document.documentElement.classList.add('doc');
+const article = document.querySelector('main');
+article.querySelectorAll(':scope > table').forEach((table) => {
+const wrap = el('div', { class: 'table-wrap' });
+table.before(wrap);
+wrap.append(table);
+});
+sections.forEach((section, k) => {
+const title = section.dataset.title;
+const btn = el('button', { type: 'button', class: 'fig-open', 'aria-label': `${T.figOpen}: ${title}` });
+btn.append(el('span', { class: 'fig-canvas' }));
+const cap = el('figcaption');
+const text = el('span');
+text.append(el('strong', {}, title));
+const caption = notes.get(section)?.querySelector('.caption')?.textContent.trim();
+if (caption) text.append(' ', caption);
+cap.append(text, el('span', { class: 'fig-hint', 'aria-hidden': 'true' }, T.figHint));
+const fig = el('figure', { class: 'fig' });
+fig.append(btn, cap);
+section.before(fig);
+cards.set(section, fig);
+btn.addEventListener('click', () => enterViewer(k, btn));
+});
+const backBtn = el('button', { type: 'button', class: 'back', title: `${T.back} (Esc)` }, `← ${T.back}`);
+backBtn.addEventListener('click', leaveViewer);
+nav.prepend(backBtn);
+const heads = [...article.querySelectorAll(':scope > h2')];
+if (heads.length >= 3) {
+const toc = el('nav', { class: 'doc-toc', 'aria-label': T.docToc });
+const list = el('ol');
+heads.forEach((h, k) => {
+h.id = `sec-${k + 1}`;
+const li = el('li');
+li.append(el('a', { href: `#${h.id}` }, h.textContent.trim()));
+list.append(li);
+});
+toc.append(list);
+article.before(toc);
+document.documentElement.classList.add('has-toc');
+}
+}
 function show(k, updateHash = true) {
 popovers.forEach((p) => p.set(false));
 clearSelection();
@@ -2218,7 +2395,7 @@ tocBtn.setAttribute('aria-label', `${T.toc}: ${section.dataset.title} ${current 
 }
 if (multi) tocBtn.append(el('span', {}, `${current + 1}/${sections.length} ▾`));
 links.forEach((a, x) => a.setAttribute('aria-current', String(x === section)));
-if (updateHash && location.hash !== `#${section.id}`) history.replaceState(null, '', `#${section.id}`);
+if (updateHash && viewing && location.hash !== `#${section.id}`) history.replaceState(null, '', `#${section.id}`);
 const d = diagrams.find((x) => x.section === section);
 if (d && d.ok) requestAnimationFrame(() => {
 if (d.annPending) placeAnnotations(d);
@@ -2226,15 +2403,21 @@ if (d.fit) fitScreen(d);
 else applyView(d);
 });
 }
-const fromHash = () => {
+const hashIndex = () => {
 let hash = location.hash;
 try { hash = decodeURIComponent(hash); } catch {}
-return Math.max(0, sections.findIndex((x) => `#${x.id}` === hash));
+return sections.findIndex((x) => `#${x.id}` === hash);
 };
-addEventListener('hashchange', () => show(fromHash(), false));
+const fromHash = () => Math.max(0, hashIndex());
+addEventListener('hashchange', () => {
+if (!DOC) { show(fromHash(), false); return; }
+const k = hashIndex();
+if (k >= 0) enterViewer(k);
+else exitViewer();
+});
 const keepsPageZoom = (t) => Boolean(t.closest?.('.canvas, #info:not(.card), .pop'));
 const zoomTarget = (t) => {
-if (keepsPageZoom(t)) return null;
+if (!viewing || keepsPageZoom(t)) return null;
 const d = diagrams.find((x) => x.section === sections[current]);
 return d && d.ok ? d : null;
 };
@@ -2264,6 +2447,7 @@ if (e.key === 'Escape' && !nativePopover && popOpen) {
 popovers.forEach((p) => { if (p.isOpen()) { p.set(false); p.btn.focus(); } });
 return;
 }
+if (!viewing) return;
 if (e.key === 'Escape' && penOn && !popOpen) { setPen(false); return; }
 if (e.key === 'Escape' && stylusBar && !popOpen && !selected) { hideStylusBar(); return; }
 const typing = e.target.closest?.('pre, input, textarea, select, .pop');
@@ -2286,6 +2470,7 @@ clearSelection();
 if (selbar.contains(e.target)) n.el.focus({ preventScroll: true });
 return;
 }
+if (e.key === 'Escape' && DOC && !popOpen) { leaveViewer(); return; }
 if (e.altKey || e.ctrlKey || e.metaKey) return;
 if (e.key === '?' && !e.target.closest?.('pre, input, textarea, select, .pop')) {
 e.preventDefault();
@@ -2345,6 +2530,7 @@ diagrams.forEach((d) => { if (d.ok && d.fit) fitScreen(d, true); });
 const bars = new ResizeObserver(() => requestAnimationFrame(measure));
 [nav, actions, info, penbar, ...document.querySelectorAll('.toolbar')].forEach((x) => bars.observe(x));
 show(fromHash());
+if (DOC && hashIndex() >= 0) enterViewer(hashIndex());
 systemDark.addEventListener('change', async () => {
 if (mode === 'auto' && theme === 'auto') await renderAll();
 });
@@ -2372,7 +2558,7 @@ setStatus('warn', T.noElk, reportButton(null));
 }
 const missing = diagrams.filter((d) => d.graph).flatMap((d) => d.anns.filter((a) => a.node !== null && !d.graph.bySrc.has(a.node) && !d.graph.nodes.has(a.node)).map((a) => `${d.section.dataset.title} #${a.n}（${a.node}）`));
 const broken = !getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || /\{\{/.test(document.title);
-const extra = [broken && T.broken, missing.length && T.annMissing(missing.join('、'))].filter(Boolean);
+const extra = [broken && T.broken, docRemoved && T.docClean(docRemoved), missing.length && T.annMissing(missing.join('、'))].filter(Boolean);
 if (extra.length) {
 const prev = statusEl.classList.contains('show') ? statusText : '';
 setStatus(broken || statusEl.classList.contains('error') ? 'error' : 'warn', [prev, ...extra].filter(Boolean).join(' '), reportButton(null));

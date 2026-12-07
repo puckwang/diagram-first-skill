@@ -1,10 +1,12 @@
-# diagram-first
+# figdoc
 
 English | [台灣中文](README.zh-tw.md)
 
+Formerly `diagram-first`.
+
 > A picture is worth a thousand words. When an agent explains a flow, an architecture, a state machine or a call sequence, it adds a diagram so you understand faster.
 
-`diagram-first` is an [Agent Skill](https://agentskills.io). Whenever an explanation involves multiple steps, branches, component relationships, state transitions, call order, timelines or data comparisons, the agent attaches a diagram on its own, without being asked. It is also used when you explicitly ask for a flowchart, an architecture diagram or a sequence diagram.
+`figdoc` is an [Agent Skill](https://agentskills.io). Whenever an explanation involves multiple steps, branches, component relationships, state transitions, call order, timelines or data comparisons, the agent attaches a diagram on its own, without being asked. It is also used when you explicitly ask for a flowchart, an architecture diagram or a sequence diagram.
 
 > This is a personal project. It is not an official Anthropic project.
 
@@ -47,7 +49,7 @@ The skill's instructions are written in Traditional Chinese (Taiwan). Diagram la
 - Click or Tab to a node to highlight its upstream and downstream, and copy a node reference or an issue report back to the agent
 - Single-diagram view: one diagram fills the window; switch with the contents menu, ‹ ›, or PageUp/PageDown, with buttons and notes floating on top
 
-## Three output paths
+## Four output paths
 
 ```text
               +---------------------+
@@ -74,6 +76,7 @@ Legend: [1] decide whether a diagram helps; [2] explaining in the chat, ASCII or
 | **ASCII** | Simple diagrams in the chat: at most 5 nodes, at most 3 exits per branch, no crossing lines, no loops back, one direction | A `text` code block in the chat, with a legend |
 | **HTML** | Diagrams in the chat that exceed the ASCII limits | A local HTML file rendered with Mermaid 12.1.0 (ELK layout), opened in the browser (see [Examples](#examples)). Without a local file system it falls back to an Artifact, a sent file, or a Mermaid code block |
 | **Doc** | Writing or updating a document | An embedded Mermaid code block using stable diagram types only, plus an ASCII fallback when the target platform needs one |
+| **Page** | Handing you something to read that mixes text and diagrams (a proposal, a design note, a report) | A local HTML file: an article with diagrams shown as cards between the paragraphs. Click a card to open the same single-diagram view as HTML; press Esc to go back |
 
 No diagram is added when the answer is a sentence or two, when a diagram carries no more information than the text, when the same diagram was already drawn in the conversation, or when you say you do not want diagrams.
 
@@ -82,23 +85,23 @@ No diagram is added when the answer is a sentence or two, when a diagram carries
 ### Claude Code (plugin marketplace)
 
 ```text
-/plugin marketplace add puckwang/puck-agent-skills
-/plugin install diagram-first@puck-agent-skills
+/plugin marketplace add puckwang/puck-orbit
+/plugin install figdoc@puck-orbit
 ```
 
-To update, run `/plugin update diagram-first@puck-agent-skills`. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+To update, run `/plugin update figdoc@puck-orbit`. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ### claude.ai
 
-1. Download the source from [Releases](https://github.com/puckwang/diagram-first-skill/releases), or clone this repo.
-2. Zip the `skills/diagram-first/` folder as `diagram-first.zip`. The top level of the zip must be the `diagram-first/` folder.
+1. Download the source from [Releases](https://github.com/puckwang/figdoc-skill/releases), or clone this repo.
+2. Zip the `skills/figdoc/` folder as `figdoc.zip`. The top level of the zip must be the `figdoc/` folder.
 3. Upload the zip on the Skills settings page in claude.ai.
 
 ### Manual
 
 ```bash
-git clone https://github.com/puckwang/diagram-first-skill.git
-cp -r diagram-first-skill/skills/diagram-first ~/.claude/skills/
+git clone https://github.com/puckwang/figdoc-skill.git
+cp -r figdoc-skill/skills/figdoc ~/.claude/skills/
 ```
 
 To use it in a single project only, copy it into that project's `.claude/skills/` instead.
@@ -106,15 +109,17 @@ To use it in a single project only, copy it into that project's `.claude/skills/
 ## Layout
 
 ```text
-skills/diagram-first/
+skills/figdoc/
 +-- SKILL.md                  Entry point: triggers, routing, output flow
 +-- references/
 |   +-- routing.md            Output target, delivery environment, complexity limits, splitting
 |   +-- ascii-spec.md         ASCII rules, templates, self-check
 |   +-- mermaid-guide.md      28 diagram types, general rules, examples, troubleshooting
-|   `-- doc-embedding.md      Document platforms, ASCII fallback rules
+|   +-- doc-embedding.md      Document platforms, ASCII fallback rules
+|   `-- doc-page.md           Page structure, allowed HTML, converting from Markdown
 `-- templates/
     +-- diagram.html          HTML template (Mermaid 12.1.0)
+    +-- doc.html              Page template (shares styles and script with diagram.html)
     `-- doc-section.md        Document embedding template
 ```
 
@@ -124,17 +129,22 @@ The skill contains no scripts. When it produces HTML, the agent only runs `mkdir
 
 ### Changing the HTML template
 
-`templates/diagram.html` is generated; do not edit it directly:
+`templates/diagram.html` and `templates/doc.html` are generated; do not edit them directly:
 
 ```text
 src/
-+-- template.html             Page skeleton and placeholder notes for the agent
++-- template.html             Single-diagram page skeleton and placeholder notes for the agent
++-- template-doc.html         Article page skeleton and placeholder notes for the agent
 +-- viewer.css                Viewer styles (commented)
 `-- viewer.js                 Viewer script (commented)
 scripts/build-template.mjs    Strips comments and indentation, inlines both, computes the CSP sha256
 ```
 
 After changing `src/`, run `node scripts/build-template.mjs` (Node 18+, no other dependencies). CI runs it with `--check` to make sure the template matches `src/`.
+
+### Releasing a new version
+
+See [RELEASING.md](RELEASING.md) (in Traditional Chinese).
 
 ## Known limitations
 

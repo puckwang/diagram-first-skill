@@ -236,6 +236,69 @@
     #info .caption { margin: 0; }
     #info .close { position: absolute; top: 8px; right: 8px; font: 13px var(--font); color: var(--control-text); background: var(--control); border: 0; border-radius: 6px; padding: 0 8px; cursor: pointer; }
   }
+  /* 圖文頁（<html data-layout="doc">）：文章的排版。程式載入前也適用，圖卡與本頁內容由程式產生。 */
+  [data-layout="doc"] .page { max-width: 1120px; margin: 0 auto; }
+  [data-layout="doc"] header { margin: 0 0 20px; }
+  [data-layout="doc"] header h1 { font-size: 28px; line-height: 1.3; margin: 0 0 6px; }
+  [data-layout="doc"] main > :is(h2, h3, h4) { line-height: 1.4; scroll-margin-top: 16px; }
+  [data-layout="doc"] main > h2 { font-size: 20px; font-weight: 600; margin: 40px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  [data-layout="doc"] main > h3 { font-size: 17px; font-weight: 600; margin: 28px 0 8px; }
+  [data-layout="doc"] main > h4 { font-size: 15px; font-weight: 600; margin: 20px 0 6px; }
+  [data-layout="doc"] main > :is(p, ul, ol, dl, blockquote, pre, div, .table-wrap) { margin: 12px 0; }
+  [data-layout="doc"] main :is(ul, ol) { padding-left: 24px; }
+  [data-layout="doc"] main a { color: var(--hl); }
+  [data-layout="doc"] main code, [data-layout="doc"] main kbd { font: .875em var(--mono); background: var(--control); border-radius: 4px; padding: 1px 5px; }
+  [data-layout="doc"] main pre { font: 13px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow: auto; }
+  [data-layout="doc"] main pre code { background: none; padding: 0; font-size: inherit; }
+  [data-layout="doc"] main blockquote { border-left: 3px solid var(--border); padding-left: 14px; color: var(--muted); }
+  [data-layout="doc"] main hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+  [data-layout="doc"] main .table-wrap { overflow-x: auto; }
+  [data-layout="doc"] main table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); font-size: 15px; }
+  [data-layout="doc"] main :is(th, td) { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  [data-layout="doc"] main th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  [data-layout="doc"] main tr:last-child > td { border-bottom: 0; }
+  [data-layout="doc"] main .muted { color: var(--muted); }
+  /* lead：開頭的重點。note：要特別注意的事。decide：要讀者決定的事。 */
+  [data-layout="doc"] main .lead { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--hl); border-radius: 6px; padding: 12px 18px; font-size: 17px; }
+  [data-layout="doc"] main :is(ul, ol).lead { padding-left: 40px; }
+  [data-layout="doc"] main table.lead { padding: 0; }
+  [data-layout="doc"] main .note { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+  [data-layout="doc"] main table.decide { border-color: var(--warn); border-width: 2px; }
+  [data-layout="doc"] main :is(span, strong, em, b).decide { color: var(--warn); }
+  [data-layout="doc"] main .fig { margin: 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .fig-open { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: zoom-in; }
+  .fig-open:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+  .fig-canvas { display: block; padding: 20px 16px; background: var(--canvas-light); text-align: center; }
+  .fig-canvas.dark { background: var(--canvas-dark); }
+  .fig-canvas svg { display: block; margin: 0 auto; height: auto; max-height: min(70vh, 520px); pointer-events: none; }
+  .fig-fail { color: var(--danger); font-size: 14px; }
+  .fig figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+  .fig figcaption strong { color: var(--text); font-weight: 600; }
+  .fig-hint { white-space: nowrap; }
+  .doc-toc { font-size: 14px; margin: 0 0 16px; }
+  .doc-toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
+  .doc-toc a { display: block; padding: 3px 12px; color: var(--muted); text-decoration: none; }
+  .doc-toc a:hover, .doc-toc a:focus-visible { color: var(--hl); }
+  #nav .back { display: none; }
+  @media screen {
+    /* 閱讀文章：頁面照常捲動，單圖檢視的介面都收起來，只留右上角的設定。 */
+    html.doc.app:not(.viewing), html.doc.app:not(.viewing) body { height: auto; overflow: visible; }
+    html.doc.app:not(.viewing) .page { padding: 32px 24px 96px; }
+    html.doc.app:not(.viewing) main { position: static; }
+    html.doc.app:not(.viewing) section.diagram { display: none; }
+    html.doc.app:not(.viewing) :is(#nav, #info, #selbar, #penbar, .info-btn) { display: none !important; }
+    html.doc.app:not(.viewing) #status { position: static; margin: 0 0 16px; }
+    /* Mermaid render 時暫時加在 body 尾端的量測容器：固定在視窗內並隱藏，不在文章底部閃現，也不撐高頁面。 */
+    html.doc.app:not(.viewing) body > :is([id^="ddiagram-"], [id^="dprobe-"], [id^="dexport-"]) { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    /* 單圖檢視：文章收起來，其餘和單圖頁相同，左上多一個「回到文件」。 */
+    html.doc.app.viewing :is(header, .doc-toc, main > :not(section.diagram)) { display: none; }
+    html.doc.app.viewing #nav .back { display: inline-block; }
+    @media (min-width: 1000px) {
+      html.doc.has-toc.app:not(.viewing) .page { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+      html.doc.has-toc.app:not(.viewing) .page > :not(.doc-toc, main) { grid-column: 1 / -1; }
+      html.doc.has-toc.app:not(.viewing) .doc-toc { position: sticky; top: 24px; margin: 0; }
+    }
+  }
   @media print {
     #info .notes, .notes h3 { display: none; }
     .toolbar, .float, .pop, .close, #selbar, #penbar { display: none !important; }
@@ -245,6 +308,11 @@
     .canvas svg { position: static !important; transform: none !important; max-width: 100% !important; width: auto !important; height: auto !important; }
     #info .expand, #info .hint, #info .credit { display: none; }
     section.diagram { break-inside: avoid; }
+    /* 圖文頁：列印文章與圖卡；「列印／向量 PDF」只印目前這張圖。 */
+    html.doc:not(.print-one) section.diagram { display: none !important; }
+    html.doc.print-one :is(.doc-toc, main > :not(section.diagram)) { display: none !important; }
+    .fig { break-inside: avoid; }
+    .fig-hint { display: none; }
     /* 列印／向量 PDF：只印目前這張圖，頁面大小由程式依圖設定（@page），不帶標題與說明。 */
     html.print-one body { margin: 0; }
     html.print-one .page { padding: 0; }

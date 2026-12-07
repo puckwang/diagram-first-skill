@@ -101,7 +101,7 @@ classDef danger stroke:#E5484D,stroke-width:2px
 fail["失敗"]:::danger
 ```
 
-- `classDef` 只改框線顏色與粗細，不改底色與文字色，並選擇淺色、深色背景上都看得清楚的中間色階，例如上例的紅色；否則切換 Theme 後可能看不清楚。
+- `classDef` 只改框線顏色與粗細，不改底色與文字色，並選擇淺色、深色背景上都看得清楚的中間色階，例如上例的紅色；否則切換 Theme 後可能看不清楚。一定要改底色時，同時指定文字色。
 
 - 不使用 `click` 互動語法：HTML 樣板以 `securityLevel: 'strict'` 執行，`click` 會被忽略。
 
